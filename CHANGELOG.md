@@ -186,6 +186,51 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **`juniper-recurrence` pinned to `0.9.0`** in `docker-compose.yml` (Overtoad ruling 2026-12-09, "Move it now"). The
+  pin was `0.8.1`. 0.9.0 is on GHCR since 2026-12-08 (`publish-image.yml` run 47956228163) and on PyPI since 08:09Z
+  that day.
+  - **What 0.9.0 is.** A minor release (juniper-recurrence#268; Release `juniper-recurrence-v0.9.0`, commit
+    `bb6116e6`). It adds an opt-in `alignment` input to `POST /v1/train`, `POST /v1/crossval` and the `train` CLI,
+    reported in every `diagnostics` block (juniper-recurrence#247). A request that omits it keeps the drive every
+    earlier release used. It floors `juniper-recurrence-model>=0.8.0,<0.9.0`, `juniper-service-core>=0.7.2,<0.8.0` and,
+    under `[observability]`, `juniper-observability[prometheus]>=0.4.2`.
+  - **Unlike 0.8.1, this image runs different packages from the previous pin's.** Three lock pins moved:
+    `juniper-recurrence-model` 0.6.0 -> 0.8.0, `juniper-observability` 0.4.1 -> 0.4.2 and `juniper-service-core`
+    0.7.1 -> 0.7.2. The `Dockerfile` and the other 28 pins are unchanged, and no setting or environment variable was
+    added, renamed or removed (`settings.py` changed one comment). Through the model, a fit can differ from 0.8.1's on
+    the same request: when GCV's intercept-only fit beats every grid point, the readout now returns that fit
+    (juniper-recurrence#246), and a memory column whose train spread is tiny against its feature's scale is held at
+    its train mean (#245).
+  - **R-OBS-SC-2 reaches the recurrence image.** Service-core 0.7.2 rounds a throttled failed-auth caller's
+    `Retry-After` up instead of truncating it, and this app's `SecurityMiddleware` builds that throttle. Observability
+    0.4.2's `configure_sentry` fix does not apply here: the image has no `sentry-sdk`, and the app never configures
+    Sentry.
+  - **Responses carry `diagnostics.alignment`.** The field is new and required in 0.9.0's response models.
+    `juniper-recurrence-client`, which canopy uses, returns the bodies as served and reads none of their fields, so it
+    is unaffected (juniper-recurrence's 0.9.0 notes). The client cannot send `alignment` yet
+    (juniper-recurrence#267).
+  - **The image, verified on GHCR 2026-12-10**: tags `0.9.0` / `0.9` / `latest` resolve to one index, digest
+    `sha256:4ddeff9a50d8fb4f64ad62675dbca0d7da5d44bab414d781c08a09e395baecdb`; linux/amd64 `sha256:fc70b43c…` and
+    linux/arm64 `sha256:7b0f42e2…`; on both, `org.opencontainers.image.version` is `0.9.0` and `revision` is
+    `bb6116e6`, the `juniper-recurrence-v0.9.0` tag's commit. Pulled by that digest and run with no network, it reports
+    Python 3.13.18, `juniper-recurrence` 0.9.0, `juniper-recurrence-model` 0.8.0, `juniper-model-core` 0.3.1,
+    `juniper-data-client` 0.6.0, `juniper-observability` 0.4.2 and `juniper-service-core` 0.7.2, and no `sentry-sdk`.
+  - **Rolling the pin back.** A snapshot saved under 0.9.0 with `alignment="current"` restores under 0.8.1 without an
+    error, as a `"previous"` model whose predictions differ: model 0.6.0's loader ignores the key. Do not restore such
+    a snapshot after a rollback. A snapshot saved with the default restores the same under either image, because the
+    model persists its coefficients and the held columns' infinite std. A snapshot saved by 0.8.1 restores under 0.9.0
+    as `"previous"`. Sources: juniper-recurrence-model's 0.7.0 and 0.8.0 notes.
+  - `scripts/verify_published_images.py --fail-on-stale` no longer names `juniper-recurrence`. It still exits 1, naming
+    `juniper-data:0.17.1 -> 0.18.0 available`. juniper-data 0.18.0 is on GHCR since 2026-12-05 and on PyPI since
+    2026-12-07, and moving that pin is a separate call.
+  - **The Helm chart is untouched**: `k8s/helm/juniper/values.yaml` carries no recurrence image.
+  - **Smokes not re-run for this pin.** `scripts/test_recurrence_snapshots.sh` and
+    `scripts/test_canopy_recurrence_smoke.sh` each start a stack, and the Overtoad's ruling limits this change to the
+    targeted static tests. This image's runtime is not 0.8.1's, so both smokes are owed a run at the next bring-up.
+  - Prose that named 0.8.1 as the pinned image (`docker-compose.yml`'s snapshot comment, `README.md`,
+    `docs/REFERENCE.md`'s `JUNIPER_RECURRENCE_SNAPSHOTS_DIR` row, `docs/USER_MANUAL.md`'s snapshot-smoke entry and the
+    header comment of `scripts/test_recurrence_snapshots.sh`) now names 0.9.0; the routes still shipped in 0.6.0.
+    `README.md`'s revision-label example now gives 0.9.0's `bb6116e6` beside 0.8.1's `2a467adb`.
 - **`juniper-recurrence` pinned to `0.8.1`** in `docker-compose.yml` (Overtoad ruling 2026-11-23, "Move it now"). The
   pin was `0.8.0`. 0.8.1 has been on GHCR since 2026-11-04, and juniper-deploy#278 left the pin in place, so
   `scripts/verify_published_images.py --fail-on-stale` exited 1 on every run.
