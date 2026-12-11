@@ -186,6 +186,49 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **`juniper-data` pinned to `0.18.0`**, in `docker-compose.yml` (the `juniper-data` and `demo-seed` services) and in
+  `k8s/helm/juniper/values.yaml` (Overtoad ruling 2026-12-11, "Move it now"). The pin was `0.17.1`. 0.18.0 is the
+  Release `v0.18.0` (commit `5d842200`, 2026-12-05), on GHCR since that day (`publish-image.yml` run 47500120331) and
+  on PyPI since 2026-12-07 17:11Z.
+  - **What 0.18.0 is.** A minor release that carries security fixes. The Overtoad ruled the cut on 2026-12-04 and
+    2026-12-05.
+  - **BREAKING (default), W5.7: an equities request that loses a symbol it named now gets 422.** 0.17.1 minted a
+    silently partial dataset instead. A request that gets no usable data for any symbol still gets the older 400.
+    A deployment can restore the old behavior by setting `JUNIPER_DATA_EQUITIES_ALLOW_TRUNCATION`, and this file does
+    not set it. `tests/test_canopy_recurrence_equities_smoke.py` asks for one symbol (`AAPL`), so its outcome does not
+    change: losing that symbol leaves no data, which was a 400 before and still is.
+  - **`equities_seq` takes an opt-in `feature_set`** (juniper-data#560). A request that omits it gets the same
+    `dataset_id` as before.
+  - **R-OBS-SC-2 reaches the data image.** It now runs `juniper-observability` 0.4.4 and `juniper-service-core` 0.7.2;
+    0.17.1's ran 0.4.1 and 0.7.1.
+    - Observability's `configure_sentry` scrubs credential headers and cookies from what reaches Sentry. That applies
+      when `JUNIPER_DATA_SENTRY_DSN` is set; this file passes it through, empty by default.
+    - Service-core 0.7.2 rounds a throttled failed-auth caller's `Retry-After` up instead of truncating it.
+  - **`sentry-sdk` 2.71.0 -> 3.0.2, a redesign.** On `main` before 0.18.0, a lock pairing sentry-sdk 3 with
+    observability 0.4.2 stopped the service from starting once a DSN was set. 0.18.0 floors observability 0.4.3, which
+    passes 3.x's options, and adds a test that starts the app on the real SDK (juniper-data's 0.18.0 notes, R15).
+  - **The image's lock moved:** 56 pins differ from 0.17.1's (juniper-data's 0.18.0 notes). Among them:
+    - Python 3.14.8 -> 3.14.10;
+    - `fastapi` 0.142.2 -> 0.165.0 and `pydantic` 2.13.5 -> 2.14.4;
+    - `pandas` 3.0.6 -> 3.1.2, `numpy` 2.5.3 -> 2.5.5 and `yfinance` 1.7.0 -> 1.8.0;
+    - `huggingface-hub` 1.33.0 -> 2.5.0, which brings `httpx2` / `httpcore2` in place of `httpx` / `httpcore`.
+
+    The image's runtime contract is unchanged: its `Dockerfile` is identical between the tags. Both images run
+    `python -m juniper_data` as user `juniper`, expose 8100 and carry the same `/v1/health` healthcheck. The
+    environment variables this file sets keep their names.
+  - **`demo-seed` keeps the same ref as `juniper-data`.** It runs only standard-library Python from the image.
+  - **The image, verified on GHCR 2026-12-11**: tags `0.18.0` / `0.18` / `latest` resolve to one index, digest
+    `sha256:332d76a1a5b4ad255dcc46644fe6f4e872006ff9efde0459670895568e680bbb`, with linux/amd64 `sha256:55258d2d…` and
+    linux/arm64 `sha256:1b632c6b…`. On both, `org.opencontainers.image.version` is `0.18.0` and `revision` is
+    `5d842200`, the `v0.18.0` tag's commit. Pulled by that digest and run with no network, it reports Python 3.14.10,
+    `juniper-data` 0.18.0, `juniper-observability` 0.4.4, `juniper-service-core` 0.7.2, `fastapi` 0.165.0, `pydantic`
+    2.14.4 and `sentry-sdk` 3.0.2.
+  - `scripts/verify_published_images.py --fail-on-stale` now exits 0: all 6 refs resolve on both arches, and none is
+    behind its latest release. On the previous pin it exits 1 and names `juniper-data:0.17.1 -> 0.18.0 available`.
+  - **`Chart.yaml` is not bumped**, as in juniper-deploy#258 and #278. No prose here names the pinned data version.
+  - **Smokes not re-run for this pin.** The data and canopy smokes each start a stack, and the Overtoad's ruling limits
+    this change to the targeted static tests. The image's runtime packages moved, so they are owed a run at the next
+    bring-up, together with the recurrence smokes the 0.9.0 pin owes.
 - **`juniper-recurrence` pinned to `0.9.0`** in `docker-compose.yml` (Overtoad ruling 2026-12-09, "Move it now"). The
   pin was `0.8.1`. 0.9.0 is on GHCR since 2026-12-08 (`publish-image.yml` run 47956228163) and on PyPI since 08:09Z
   that day.
