@@ -186,6 +186,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **`juniper-recurrence` pinned to `0.9.1`** in `docker-compose.yml` (Overtoad ruling 2026-12-22). The pin was `0.9.0`.
+  0.9.1 is the Release `juniper-recurrence-v0.9.1` (commit `6255f456`, 2026-12-20), on GHCR since that day
+  (`publish-image.yml` run 50689591179) and on PyPI since 2026-12-21 03:41Z.
+  - **What 0.9.1 is.** A patch whose only change is to the README, the package's PyPI description: it drops a
+    `**Version**` line that no release kept in step (pcalnon/juniper-ml#2944). Its `requires_dist` equals 0.9.0's.
+  - **The image runs the same packages as 0.9.0's.** `requirements.lock` and the `Dockerfile` are identical at the two
+    tags, so the lock still pins `juniper-recurrence-model` 0.8.0. Model 0.8.1, released the same day, fixes a path
+    the service never reaches (`LMURegressor` always passes a 2-D `y`), and this image does not carry it.
+  - **The image, verified on GHCR 2026-12-22**: tags `0.9.1` / `0.9` / `latest` resolve to one index, digest
+    `sha256:bfc9d5d154d49b6e46af626e05db4dbdebdfde4b1b78912e37c35222ecb9d02b`; linux/amd64 `sha256:b997e679…` and
+    linux/arm64 `sha256:a0c458c4…`; on both, `org.opencontainers.image.version` is `0.9.1` and `revision` is
+    `6255f456`. Pulled by that digest and run with no network, it reports Python 3.13.18, `juniper-recurrence` 0.9.1,
+    `juniper-recurrence-model` 0.8.0, `juniper-model-core` 0.3.1, `juniper-data-client` 0.6.0,
+    `juniper-observability` 0.4.2 and `juniper-service-core` 0.7.2, and no `sentry-sdk`.
+  - **Rolling the pin back to 0.9.0 is safe**: the two images differ only in the app's version string and README.
+  - **Smokes not re-run for this pin.** The runtime packages did not move, so this pin owes no smoke of its own; the
+    recurrence smokes the 0.9.0 pin owes are still owed at the next bring-up.
+  - Prose that named 0.9.0 as the pinned image (`docker-compose.yml`'s snapshot comment, `README.md`,
+    `docs/REFERENCE.md`'s `JUNIPER_RECURRENCE_SNAPSHOTS_DIR` row, `docs/USER_MANUAL.md`'s snapshot-smoke entry and the
+    header comment of `scripts/test_recurrence_snapshots.sh`) now names 0.9.1. `README.md`'s revision-label example
+    now gives 0.9.1's `6255f456` beside 0.9.0's `bb6116e6`.
 - **`juniper-data` pinned to `0.18.0`**, in `docker-compose.yml` (the `juniper-data` and `demo-seed` services) and in
   `k8s/helm/juniper/values.yaml` (Overtoad ruling 2026-12-11, "Move it now"). The pin was `0.17.1`. 0.18.0 is the
   Release `v0.18.0` (commit `5d842200`, 2026-12-05), on GHCR since that day (`publish-image.yml` run 47500120331) and
