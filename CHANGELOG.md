@@ -186,6 +186,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **`juniper-cascor` pinned to `0.15.0`** in `docker-compose.yml` (both cascor services) and
+  `k8s/helm/juniper/values.yaml` (Overtoad approval 2026-12-23). The pin was `0.14.0`. 0.15.0 is the Release `v0.15.0`
+  (commit `8a449e35`, 2026-12-23), on GHCR from `publish-image.yml` run 51216001499 and on PyPI from `publish.yml` run
+  51216001559.
+  - **What changes for this stack: `/ws/v1/workers` is served by juniper-service-core's worker pool.**
+    juniper-cascor 0.15.0 defaults `JUNIPER_CASCOR_REMOTE_WORKERS_POOL` to `shared` (stage 4 of juniper-ml's
+    `notes/JUNIPER_2026-12-19_JUNIPER-ECOSYSTEM_CASCOR-WORKER-POOL-MIGRATION-PLAN.md`, juniper-cascor#812), and this
+    file sets no value, so the stack takes the default. The wire does not change: `juniper-cascor-worker:0.6.1` works
+    against it unchanged, and the stage 4 soak ran that worker version against both pools (200 rounds each, 40
+    mid-round worker kills, every task trained, identical correlations). **Rollback without a re-pin: set
+    `JUNIPER_CASCOR_REMOTE_WORKERS_POOL=own`** on the `juniper-cascor` service.
+  - **The image, verified on GHCR 2026-12-23**: tags `0.15.0` / `0.15` / `latest` resolve to one index, digest
+    `sha256:d66c4874d17dc1d5d216b44efb17d7af5090948f52aabafdc34e96f6f774d63f`; linux/amd64 `sha256:158f1ac9…` and
+    linux/arm64 `sha256:dbae4953…`; `org.opencontainers.image.version` is `0.15.0` and `revision` is `8a449e35`. Pulled
+    and run with no network (linux/amd64), it reports Python 3.14.11, `juniper-cascor` 0.15.0, `juniper-service-core`
+    0.8.0, `juniper-observability` 0.4.4, `sentry-sdk` 3.1.0, `fastapi` 0.168.4, `uvicorn` 0.58.0 and
+    `juniper-data-client` 0.6.0, and `Settings().remote_workers_pool` is `shared`.
+
 - **`juniper-recurrence` pinned to `0.9.1`** in `docker-compose.yml` (Overtoad ruling 2026-12-22). The pin was `0.9.0`.
   0.9.1 is the Release `juniper-recurrence-v0.9.1` (commit `6255f456`, 2026-12-20), on GHCR since that day
   (`publish-image.yml` run 50689591179) and on PyPI since 2026-12-21 03:41Z.
