@@ -186,6 +186,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **`juniper-canopy` pinned to `0.11.0`, `juniper-data` to `0.18.1` and `juniper-recurrence` to `0.9.2`**, in
+  `docker-compose.yml` (the three canopy services, `juniper-data`, `demo-seed` and `juniper-recurrence`) and, for canopy
+  and data, `k8s/helm/juniper/values.yaml` (the Overtoad's plan of 2026-12-23). The pins were `0.10.0`, `0.18.0` and
+  `0.9.1`. The three are on GHCR and, since 2026-12-24, on PyPI: Releases `v0.11.0` (commit `27a53431`), `v0.18.1`
+  (`1f29e0b6`) and `juniper-recurrence-v0.9.2` (`cd67807a`).
+  - **What the releases share: each package now admits `juniper-service-core` 0.8**, which juniper-cascor 0.15.0 and later
+    require, so the four install in one environment. **The images do not move**: each lock still pins service-core 0.7.2,
+    and in this stack each service runs in its own image.
+  - **What changes for this stack in canopy 0.11.0.** A demo Stop or Reset ends at the running candidate's next optimizer
+    step; a Start issued while a Reset is still stopping the training thread waits for it and then trains; canopy forwards
+    `equities_seq`'s `feature_set`; and canopy starts with a Sentry DSN set. The lock moves 23 of its 61 pins.
+  - **juniper-data 0.18.1 has no code change.** Its lock moves 23 of 61 pins, `pyarrow` 26.0.1 -> 27.0.0 among them.
+    **juniper-recurrence 0.9.2** changes only its service-core range; its lock and `Dockerfile` are 0.9.1's.
+  - **The images, verified on GHCR 2026-12-24**: for each, the version, minor and `latest` tags resolve to one index with
+    linux/amd64 and linux/arm64, and the `version` and `revision` labels name the release and its commit on both.
+    canopy `sha256:2f0726bbd89c0ddb89a0dca2fa4b784ec1822b53ecac89ed5c5888772203638f`; data
+    `sha256:aedcaa4f538c397be371d6a9f2414afe3040dc3edc19af753aafd23ac77fd17c`; recurrence
+    `sha256:eea257f2442a72ff543afa97e0d6dc50e09b8b31d89eee543e601e7e72e963c7`. Run with no network (linux/amd64), canopy
+    reports Python 3.14.11, `juniper-observability` 0.4.4, `sentry-sdk` 3.1.0 and `fastapi` 0.168.1; data Python 3.14.11,
+    `juniper-observability` 0.4.4, `sentry-sdk` 3.1.0, `fastapi` 0.168.3 and `pyarrow` 27.0.0; recurrence Python 3.13.18,
+    `juniper-recurrence-model` 0.8.0, `juniper-observability` 0.4.2 and no `sentry-sdk`. All three hold
+    `juniper-service-core` 0.7.2.
+  - **Both smokes pass with these pins** (2026-12-24, linux/amd64): `scripts/test_recurrence_snapshots.sh`, all 8 steps, and
+    `scripts/test_canopy_recurrence_smoke.sh --published`, which ran the digests above beside `juniper-cascor` 0.15.1's. The
+    host had 2 CPUs, so the canopy smoke ran with `RESOURCES_HEAVY_CPUS=2.0` (default 4.0).
+  - Prose that named 0.9.1 as the pinned recurrence image (`docker-compose.yml`'s snapshot comment, `README.md`,
+    `docs/REFERENCE.md`, `docs/USER_MANUAL.md` and the header comment of `scripts/test_recurrence_snapshots.sh`) now
+    names 0.9.2.
+
 - **`juniper-cascor` pinned to `0.15.1`** in `docker-compose.yml` (both cascor services) and
   `k8s/helm/juniper/values.yaml` (Overtoad approval 2026-12-24). The pin was `0.15.0`. 0.15.1 is the Release `v0.15.1`
   (commit `8c5af6ef`, 2026-12-24), on GHCR from `publish-image.yml` run 51584030429. Its PyPI upload, `publish.yml` run

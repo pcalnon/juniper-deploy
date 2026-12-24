@@ -161,7 +161,7 @@ services:
         GIT_SHA: "${GIT_SHA_DATA:-}"
         BUILD_DATE: "${BUILD_DATE:-}"
         APP_VERSION: "${APP_VERSION_DATA:-}"
-    image: ghcr.io/pcalnon/juniper-data:0.18.0
+    image: ghcr.io/pcalnon/juniper-data:0.18.1
     container_name: juniper-data
     # No host port is published. Other services reach data over the internal
     # `backend` and `data` networks (http://juniper-data:8100), and
@@ -520,7 +520,7 @@ services:
   # ═══════════════════════════════════════════════════════════════════════════
   demo-seed:
     profiles: ["demo"]
-    image: ghcr.io/pcalnon/juniper-data:0.18.0
+    image: ghcr.io/pcalnon/juniper-data:0.18.1
     # Pinned to the SAME ref as the `juniper-data` service above: demo-seed has
     # no `build:` of its own — it reuses the data image with an `entrypoint:`
     # override — so the "keep `build:` for local dev" rule is inapplicable here
@@ -595,7 +595,7 @@ services:
         GIT_SHA: "${GIT_SHA_RECURRENCE:-}"
         BUILD_DATE: "${BUILD_DATE:-}"
         APP_VERSION: "${APP_VERSION_RECURRENCE:-}"
-    image: ghcr.io/pcalnon/juniper-recurrence:0.9.1
+    image: ghcr.io/pcalnon/juniper-recurrence:0.9.2
     container_name: juniper-recurrence
     ports:
       - "${BIND_HOST:-127.0.0.1}:${RECURRENCE_HOST_PORT:-8211}:${RECURRENCE_PORT:-8210}"
@@ -645,7 +645,7 @@ services:
       # snapshot by itself. `restored` is reached only by an explicit
       # `POST /v1/model/snapshots/{id}/restore` with an id from `GET /v1/model/snapshots`.
       #
-      # The pinned 0.9.1 image carries the snapshot routes (shipped in 0.6.0, juniper-recurrence#172):
+      # The pinned 0.9.2 image carries the snapshot routes (shipped in 0.6.0, juniper-recurrence#172):
       # it writes here and reads the variable above. Images through 0.5.0 predate the routes, so
       # under them nothing writes here. Smoke: scripts/test_recurrence_snapshots.sh.
       #
@@ -683,7 +683,7 @@ services:
         GIT_SHA: "${GIT_SHA_CANOPY:-}"
         BUILD_DATE: "${BUILD_DATE:-}"
         APP_VERSION: "${APP_VERSION_CANOPY:-}"
-    image: ghcr.io/pcalnon/juniper-canopy:0.10.0
+    image: ghcr.io/pcalnon/juniper-canopy:0.11.0
     container_name: juniper-canopy
     ports:
       - "${BIND_HOST:-127.0.0.1}:${CANOPY_PORT:-8050}:${CANOPY_PORT:-8050}"
@@ -827,7 +827,7 @@ services:
         GIT_SHA: "${GIT_SHA_CANOPY:-}"
         BUILD_DATE: "${BUILD_DATE:-}"
         APP_VERSION: "${APP_VERSION_CANOPY:-}"
-    image: ghcr.io/pcalnon/juniper-canopy:0.10.0
+    image: ghcr.io/pcalnon/juniper-canopy:0.11.0
     container_name: juniper-canopy-demo
     ports:
       - "${BIND_HOST:-127.0.0.1}:${CANOPY_PORT:-8050}:${CANOPY_PORT:-8050}"
@@ -918,7 +918,7 @@ services:
         GIT_SHA: "${GIT_SHA_CANOPY:-}"
         BUILD_DATE: "${BUILD_DATE:-}"
         APP_VERSION: "${APP_VERSION_CANOPY:-}"
-    image: ghcr.io/pcalnon/juniper-canopy:0.10.0
+    image: ghcr.io/pcalnon/juniper-canopy:0.11.0
     container_name: juniper-canopy-dev
     ports:
       - "${BIND_HOST:-127.0.0.1}:${CANOPY_PORT:-8050}:${CANOPY_PORT:-8050}"
