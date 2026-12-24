@@ -186,6 +186,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **`juniper-cascor` pinned to `0.15.1`** in `docker-compose.yml` (both cascor services) and
+  `k8s/helm/juniper/values.yaml` (Overtoad approval 2026-12-24). The pin was `0.15.0`. 0.15.1 is the Release `v0.15.1`
+  (commit `8c5af6ef`, 2026-12-24), on GHCR from `publish-image.yml` run 51584030429. Its PyPI upload, `publish.yml` run
+  51584030285, waited at its `pypi` gate when this pin was made; the stack pulls only the image.
+  - **What changes for this stack: a worker that disconnects is logged at INFO, not ERROR.** 0.15.1 has no source change;
+    its image lock pins `juniper-service-core` 0.8.1, was 0.8.0, so the shared worker pool logs `Worker <id>
+    disconnected` instead of `Unexpected error in worker stream for <id>` with a traceback (pcalnon/juniper-ml#3072).
+    The requeue and deregister on disconnect are unchanged. With `JUNIPER_CASCOR_REMOTE_WORKERS_POOL=own` cascor's own
+    copy of the stream still logs the ERROR.
+  - **The image, verified on GHCR 2026-12-24**: tags `0.15.1` / `0.15` / `latest` resolve to one index, digest
+    `sha256:c4df41ebefbe90f4bee466e52e2c1dd1f92be50b28437386f7c63ef0701723e8`; linux/amd64 `sha256:ea50946d…` and
+    linux/arm64 `sha256:85a0ee7b…`; `org.opencontainers.image.version` is `0.15.1` and `revision` is `8c5af6ef`. Pulled
+    and run with no network (linux/amd64), it reports Python 3.14.11, `juniper-cascor` 0.15.1, `juniper-service-core`
+    0.8.1, `juniper-observability` 0.4.4, `sentry-sdk` 3.1.0, `fastapi` 0.168.4, `uvicorn` 0.58.0 and
+    `juniper-data-client` 0.6.0: every runtime pin but service-core is 0.15.0's.
+
 - **`juniper-cascor` pinned to `0.15.0`** in `docker-compose.yml` (both cascor services) and
   `k8s/helm/juniper/values.yaml` (Overtoad approval 2026-12-23). The pin was `0.14.0`. 0.15.0 is the Release `v0.15.0`
   (commit `8a449e35`, 2026-12-23), on GHCR from `publish-image.yml` run 51216001499 and on PyPI from `publish.yml` run
