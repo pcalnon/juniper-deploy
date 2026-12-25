@@ -186,6 +186,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **`juniper-cascor` pinned to `0.15.2`** in `docker-compose.yml` (both cascor services) and
+  `k8s/helm/juniper/values.yaml` (Overtoad approval 2026-12-24). The pin was `0.15.1`. 0.15.2 is the Release `v0.15.2`
+  (commit `0022c110`, 2026-12-25 UTC), on GHCR from `publish-image.yml` run 51694160783. Its PyPI upload, `publish.yml`
+  run 51694160269, waited at its `pypi` gate when this pin was made; the stack pulls only the image.
+  - **What changes for this stack: one runtime pin.** 0.15.2 has no source change. It publishes the
+    `juniper-service-core>=0.8.1` floor for pip installs (the image already ran 0.8.1 under 0.15.1), and its locks move
+    `juniper-data` 0.18.0 -> 0.18.1.
+  - **The image, verified on GHCR 2026-12-25**: tags `0.15.2` / `0.15` / `latest` resolve to one index, digest
+    `sha256:93879cc3d7dcceae2d20ace7e401e1f6b591d6f391f0f2c6d9c7e72019eff97f`; linux/amd64 `sha256:09314191…` and
+    linux/arm64 `sha256:dcc0733a…`; `org.opencontainers.image.version` is `0.15.2` and `revision` is `0022c110`. Pulled
+    and run with no network (linux/amd64), it reports Python 3.14.11, `juniper-cascor` 0.15.2, `juniper-service-core`
+    0.8.1, `juniper-data` 0.18.1, `juniper-observability` 0.4.4, `sentry-sdk` 3.1.0, `fastapi` 0.168.4, `uvicorn` 0.58.0
+    and `juniper-data-client` 0.6.0.
+
 - **`juniper-cascor` pinned to `0.15.1`** in `docker-compose.yml` (both cascor services) and
   `k8s/helm/juniper/values.yaml` (Overtoad approval 2026-12-24). The pin was `0.15.0`. 0.15.1 is the Release `v0.15.1`
   (commit `8c5af6ef`, 2026-12-24), on GHCR from `publish-image.yml` run 51584030429. Its PyPI upload, `publish.yml` run
