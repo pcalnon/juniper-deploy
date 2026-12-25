@@ -37,7 +37,7 @@ data:
     repository: juniper-data
     # DEPLOY-15: Pin to a concrete version for reproducible deployments. Bump
     # this in lockstep with the juniper-data app version when releasing.
-    tag: "0.18.0"
+    tag: "0.18.1"
     pullPolicy: IfNotPresent
 
   service:
@@ -217,7 +217,7 @@ canopy:
     registry: "ghcr.io/pcalnon"
     repository: juniper-canopy
     # DEPLOY-15: pinned; bump with juniper-canopy releases.
-    tag: "0.10.0"
+    tag: "0.11.0"
     pullPolicy: IfNotPresent
 
   service:
