@@ -186,6 +186,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **`juniper-cascor` pinned to `0.16.0`** in `docker-compose.yml` (both cascor services) and
+  `k8s/helm/juniper/values.yaml` (Overtoad approval 2026-12-25). The pin was `0.15.2`. 0.16.0 is the Release `v0.16.0`
+  (commit `cdad021c`, 2026-12-26 UTC), on GHCR from `publish-image.yml` run 51871502442, and on PyPI from `publish.yml`
+  run 51871502502 (2026-12-26 03:22Z).
+  - **What changes for this stack: cascor's own worker pool is gone** (juniper-cascor#824, stage 5 of juniper-ml's
+    `notes/JUNIPER_2026-12-19_JUNIPER-ECOSYSTEM_CASCOR-WORKER-POOL-MIGRATION-PLAN.md`). `/ws/v1/workers` is served only by
+    juniper-service-core's shared pool, which 0.15.x already used by default, so the worker wire is unchanged.
+    **`JUNIPER_CASCOR_REMOTE_WORKERS_POOL=own` now stops the service at startup** with a settings validation error; no
+    file in this repository sets the variable. Rolling back to the `own` pool means pinning `0.15.2` again.
+  - It also carries juniper-cascor#814's logging fixes: an unwritable log directory no longer stops the service.
+  - **The image, verified on GHCR 2026-12-26**: tags `0.16.0` / `0.16` / `latest` resolve to one index, digest
+    `sha256:0122d3445c82c6e493857474b9b30fafd624d83b9b5f302b871b76b76b869a83`; linux/amd64 `sha256:70e8202f…` and
+    linux/arm64 `sha256:5b4a6a84…`; `org.opencontainers.image.version` is `0.16.0` and `revision` is `cdad021c`. Pulled
+    and run with no network (linux/amd64), it reports Python 3.14.11, `juniper-cascor` 0.16.0, `juniper-service-core`
+    0.8.1, `juniper-data` 0.18.1, `juniper-observability` 0.4.4, `sentry-sdk` 3.1.0, `fastapi` 0.168.5, `uvicorn` 0.58.0
+    and `juniper-data-client` 0.6.0, and `src/api/workers/` holds no `coordinator.py` or `registry.py`.
+  - The `juniper-cascor-worker` pin stays at `0.6.1`; 0.7.0 (Release 2026-12-26) is not moved here.
+  - Restores the `0.15.2` entry below, which juniper-deploy#301's merge dropped.
+
 - **`juniper-canopy` pinned to `0.11.0`, `juniper-data` to `0.18.1` and `juniper-recurrence` to `0.9.2`**, in
   `docker-compose.yml` (the three canopy services, `juniper-data`, `demo-seed` and `juniper-recurrence`) and, for canopy
   and data, `k8s/helm/juniper/values.yaml` (the Overtoad's plan of 2026-12-23). The pins were `0.10.0`, `0.18.0` and
@@ -214,6 +233,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - Prose that named 0.9.1 as the pinned recurrence image (`docker-compose.yml`'s snapshot comment, `README.md`,
     `docs/REFERENCE.md`, `docs/USER_MANUAL.md` and the header comment of `scripts/test_recurrence_snapshots.sh`) now
     names 0.9.2.
+
+- **`juniper-cascor` pinned to `0.15.2`** in `docker-compose.yml` (both cascor services) and
+  `k8s/helm/juniper/values.yaml` (Overtoad approval 2026-12-24). The pin was `0.15.1`. 0.15.2 is the Release `v0.15.2`
+  (commit `0022c110`, 2026-12-25 UTC), on GHCR from `publish-image.yml` run 51694160783. Its PyPI upload, `publish.yml`
+  run 51694160269, waited at its `pypi` gate when this pin was made; the stack pulls only the image.
+  - **What changes for this stack: one runtime pin.** 0.15.2 has no source change. It publishes the
+    `juniper-service-core>=0.8.1` floor for pip installs (the image already ran 0.8.1 under 0.15.1), and its locks move
+    `juniper-data` 0.18.0 -> 0.18.1.
+  - **The image, verified on GHCR 2026-12-25**: tags `0.15.2` / `0.15` / `latest` resolve to one index, digest
+    `sha256:93879cc3d7dcceae2d20ace7e401e1f6b591d6f391f0f2c6d9c7e72019eff97f`; linux/amd64 `sha256:09314191…` and
+    linux/arm64 `sha256:dcc0733a…`; `org.opencontainers.image.version` is `0.15.2` and `revision` is `0022c110`. Pulled
+    and run with no network (linux/amd64), it reports Python 3.14.11, `juniper-cascor` 0.15.2, `juniper-service-core`
+    0.8.1, `juniper-data` 0.18.1, `juniper-observability` 0.4.4, `sentry-sdk` 3.1.0, `fastapi` 0.168.4, `uvicorn` 0.58.0
+    and `juniper-data-client` 0.6.0.
 
 - **`juniper-cascor` pinned to `0.15.1`** in `docker-compose.yml` (both cascor services) and
   `k8s/helm/juniper/values.yaml` (Overtoad approval 2026-12-24). The pin was `0.15.0`. 0.15.1 is the Release `v0.15.1`
