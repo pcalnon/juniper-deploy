@@ -186,6 +186,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **`juniper-cascor` pinned to `0.16.1`** in `docker-compose.yml` (both cascor services) and
+  `k8s/helm/juniper/values.yaml` (Overtoad approval 2026-12-26). The pin was `0.16.0`. 0.16.1 is the Release `v0.16.1`
+  (commit `5c9d6599`, 2026-12-26), on GHCR from `publish-image.yml` run 51934414036. Its PyPI upload, `publish.yml` run
+  51934413919, waited at its `pypi` gate when this pin was made; the stack pulls only the image.
+  - **What changes for this stack: one fix, in a feature that is off by default.** The worker connection rate limiter
+    admits a new source `burst` times, not one fewer (juniper-cascor#827, fixed by #828): with
+    `JUNIPER_CASCOR_WORKER_RATE_LIMIT_ENABLED=true` and a burst of 1, a new source's first connection was refused. No file
+    here enables the limiter. The tag also carries juniper-cascor#829, a change to its host systemd unit only.
+  - **The image, verified on GHCR 2026-12-26**: tags `0.16.1` / `0.16` / `latest` resolve to one index, digest
+    `sha256:6fdc272e941b456a3e41163e3dbe36e6b318187d4de01a0888f9eade20424bc5`; linux/amd64 `sha256:bad6735d…` and
+    linux/arm64 `sha256:1f401b78…`; `org.opencontainers.image.version` is `0.16.1` and `revision` is `5c9d6599`. Pulled
+    and run with no network (linux/amd64), it reports Python 3.14.11, `juniper-cascor` 0.16.1, `juniper-service-core`
+    0.8.1, `juniper-data` 0.18.1, `juniper-observability` 0.4.4, `sentry-sdk` 3.1.0, `fastapi` 0.168.5, `uvicorn` 0.58.0
+    and `juniper-data-client` 0.6.0, and its `src/api/workers/security.py` carries the fix.
+
 - **`juniper-cascor` pinned to `0.16.0`** in `docker-compose.yml` (both cascor services) and
   `k8s/helm/juniper/values.yaml` (Overtoad approval 2026-12-25). The pin was `0.15.2`. 0.16.0 is the Release `v0.16.0`
   (commit `cdad021c`, 2026-12-26 UTC), on GHCR from `publish-image.yml` run 51871502442, and on PyPI from `publish.yml`
