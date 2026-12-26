@@ -186,6 +186,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **`juniper-cascor-worker` pinned to `0.7.0`** in `docker-compose.yml` and `k8s/helm/juniper/values.yaml` (Overtoad
+  approval 2026-12-26). The pin was `0.6.1`. 0.7.0 is the Release `v0.7.0` (commit `38fad3e0`, 2026-12-26), on PyPI
+  since 03:24Z. Notes: juniper-ml's `notes/releases/RELEASE_NOTES_juniper-cascor-worker_v0.7.0.md`.
+  - **What changes for this stack.** The WebSocket worker now honors `JUNIPER_CASCOR_WORKER_HEALTH_BIND` and
+    `JUNIPER_CASCOR_WORKER_HEALTH_PORT` (juniper-cascor-worker#251). The Helm chart sets both when
+    `worker.healthcheck.enabled` is on; under 0.6.1 the health server ignored them and stayed on `127.0.0.1:8210`, out
+    of the kubelet's reach. Compose sets neither, and its healthcheck probes `127.0.0.1:8210`, the unchanged default.
+    The image also moves torch 2.14.0 -> 2.15.0 and `juniper-cascor-model` 0.1.0 -> 0.1.1 (a candidate logs at the
+    worker's level instead of four INFO lines per epoch). The environment-variable names, entrypoint and wire are
+    unchanged.
+  - **The image, verified on GHCR 2026-12-26**: tags `0.7.0` / `0.7` / `latest` resolve to one index, digest
+    `sha256:0dd2333e1d2586f205fe187e4b8b16b1f5213c94fb74b9ef643df0dbeead3185`; linux/amd64 `sha256:7b10045b…` and
+    linux/arm64 `sha256:14b894f5…`; `org.opencontainers.image.version` is `0.7.0` and `revision` is `38fad3e0`. Run with
+    no network (linux/amd64), it reports Python 3.14.11, `juniper-cascor-worker` 0.7.0 (`__version__` agrees),
+    `juniper-cascor-model` 0.1.1, `juniper-cascor-protocol` 0.2.0, `juniper-config-tools` 0.1.1, torch 2.15.0+cpu,
+    numpy 2.5.5 and websockets 17.4. Started as deployed, its health server answers `/v1/health` with 200 on
+    `127.0.0.1:8210` by default and listens on `0.0.0.0:8299` given those two variables; 0.6.1 given the same two
+    still listens on `127.0.0.1:8210`.
+
 - **`juniper-cascor` pinned to `0.16.1`** in `docker-compose.yml` (both cascor services) and
   `k8s/helm/juniper/values.yaml` (Overtoad approval 2026-12-26). The pin was `0.16.0`. 0.16.1 is the Release `v0.16.1`
   (commit `5c9d6599`, 2026-12-26), on GHCR from `publish-image.yml` run 51934414036. Its PyPI upload, `publish.yml` run
