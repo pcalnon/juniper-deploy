@@ -186,6 +186,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **`juniper-recurrence` pinned to `0.10.0`** in `docker-compose.yml` (merge approval for the logging work arc,
+  2026-12-26). The pin was `0.9.2`. 0.10.0 is the Release `juniper-recurrence-v0.10.0` (commit `58a79831`,
+  2026-12-26), on PyPI since 23:43Z.
+  - **What changes for this stack: nothing in its settings.** 0.10.0 ranks environment variables (and `_FILE` secrets)
+    above the experiment YAML's `service:` block for every setting (juniper-recurrence#282). This stack configures
+    the service through environment variables only and mounts no experiment YAML, so every setting resolves as it did
+    under 0.9.2.
+  - **The image, verified on GHCR 2026-12-26**: tag `0.10.0` resolves to index
+    `sha256:7ac1d7a8016f65a4d05714deda12f9560850268c4d94eab45b12f7fdf910e04b` with linux/amd64 and linux/arm64; the
+    `version` label is `0.10.0` and `revision` is `58a79831` on both. Run with no network (linux/amd64), it reports
+    Python 3.13.18, `juniper-recurrence-model` 0.8.0, `juniper-service-core` 0.7.2, `juniper-observability` 0.4.2,
+    `juniper-model-core` 0.3.1, `juniper-data-client` 0.6.0 and no `sentry-sdk`.
+  - **The snapshot smoke passes with this pin** (2026-12-26, linux/amd64): `scripts/test_recurrence_snapshots.sh`, all
+    8 steps, against `juniper-recurrence:0.10.0` and `juniper-data:0.18.1`.
+  - Prose that named 0.9.2 as the pinned recurrence image (`docker-compose.yml`'s snapshot comment, `README.md`,
+    `docs/REFERENCE.md`, `docs/USER_MANUAL.md` and the header comment of `scripts/test_recurrence_snapshots.sh`) now
+    names 0.10.0.
+
 - **`juniper-cascor-worker` pinned to `0.7.0`** in `docker-compose.yml` and `k8s/helm/juniper/values.yaml` (Overtoad
   approval 2026-12-26). The pin was `0.6.1`. 0.7.0 is the Release `v0.7.0` (commit `38fad3e0`, 2026-12-26), on PyPI
   since 03:24Z. Notes: juniper-ml's `notes/releases/RELEASE_NOTES_juniper-cascor-worker_v0.7.0.md`.
