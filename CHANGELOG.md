@@ -186,6 +186,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **`juniper-cascor-worker` pinned to `0.9.0`** in `docker-compose.yml` and `k8s/helm/juniper/values.yaml` (the
+  Overtoad approved the phase 2 releases on 2026-12-27). The pin was `0.7.0`; it skips 0.8.0. 0.9.0 is the Release
+  `v0.9.0` (commit `64c204a1`, 2026-12-29), on GHCR from `publish-image.yml` run 52434770151. Its PyPI upload,
+  `publish.yml` run 52434770136, waited at its `pypi` gate when this pin was made; the stack pulls only the image.
+  - **What changes for this stack**: the worker applies the cascor service's `candidate_weight_selection` (`"best"` as
+    well as `"last"`) and its candidate patience and convergence threshold, which juniper-cascor 0.17.0 (pinned above)
+    sends; with the 0.7.0 worker such pools trained locally on the service. Through juniper-cascor-model 0.3.0 each
+    candidate logs at the worker's level, with ISO 8601 UTC timestamps, to stdout only inside the container.
+  - **The image, verified on GHCR 2026-12-29**: tags `0.9.0` / `0.9` / `latest` resolve to one index, digest
+    `sha256:6cb98974a04cbae31cd96ddf40e76c93b483f8fe44e46cd5c3dcc97c3f450451` (linux/amd64 and linux/arm64);
+    `org.opencontainers.image.revision` is `64c204a1`. Run with no network (linux/amd64), it reports Python 3.14.11,
+    `juniper-cascor-worker` 0.9.0, `juniper-cascor-model` 0.3.0, `juniper-logging` 0.1.1 and `torch` 2.15.0+cpu.
+
 - **`juniper-cascor` pinned to `0.17.0`** in `docker-compose.yml` (both cascor services) and
   `k8s/helm/juniper/values.yaml` (the Overtoad approved the release on 2026-12-27). The pin was `0.16.1`. 0.17.0 is the
   Release `v0.17.0` (commit `cbc17ce8`, 2026-12-29), on GHCR from `publish-image.yml` run 52425324005. Its PyPI upload,
