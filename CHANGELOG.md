@@ -186,6 +186,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **`juniper-cascor` pinned to `0.17.0`** in `docker-compose.yml` (both cascor services) and
+  `k8s/helm/juniper/values.yaml` (the Overtoad approved the release on 2026-12-27). The pin was `0.16.1`. 0.17.0 is the
+  Release `v0.17.0` (commit `cbc17ce8`, 2026-12-29), on GHCR from `publish-image.yml` run 52425324005. Its PyPI upload,
+  `publish.yml` run 52425324222, waited at its `pypi` gate when this pin was made; the stack pulls only the image.
+  - **Default results change.** A trained candidate keeps the weights of its best epoch (`candidate_weight_selection`,
+    default `"best"`; juniper-cascor#836, #837). Set `"last"` for 0.16.x's results.
+  - **The cascor containers write no log file.** juniper-logging's mode heuristic picks 12-factor inside a container
+    (`/.dockerenv`), so records go to stdout only and the `juniper-cascor-logs` volume (and the Helm logs PVC) stays
+    empty; read `docker compose logs` instead. `JUNIPER_CASCOR_LOG_MODE=custom` restores a file,
+    `juniper_cascor.<pid>.log`. Every record carries an ISO 8601 UTC timestamp with milliseconds, and
+    `JUNIPER_CASCOR_LOG_LEVEL` now outranks the logging YAML (juniper-cascor#846 to #851, juniper-ml's logging plan
+    phase 2).
+  - **The image, verified on GHCR 2026-12-29**: tags `0.17.0` / `0.17` / `latest` resolve to one index, digest
+    `sha256:9ea6fea7662e09ef6c872754cc805cc3af9bf57b41202436a40956712748881f` (linux/amd64 and linux/arm64);
+    `org.opencontainers.image.version` is `0.17.0` and `revision` is `cbc17ce8`. Run with no network (linux/amd64), it
+    reports Python 3.14.11, `juniper-cascor` 0.17.0, `juniper-logging` 0.1.1, `juniper-service-core` 0.8.2,
+    `juniper-data` 0.18.1, `juniper-observability` 0.5.0, `sentry-sdk` 3.1.0 and `juniper-data-client` 0.6.0; started,
+    it logs `2026-12-29T01:38:11.061Z - juniper_cascor.api - INFO - JuniperCascor API v0.17.0 starting` to stdout and
+    leaves `/app/logs` empty.
+
 - **`juniper-recurrence` pinned to `0.10.0`** in `docker-compose.yml` (merge approval for the logging work arc,
   2026-12-26). The pin was `0.9.2`. 0.10.0 is the Release `juniper-recurrence-v0.10.0` (commit `58a79831`,
   2026-12-26), on PyPI since 23:43Z.
