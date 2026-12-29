@@ -5,7 +5,7 @@
 **Author**: Paul Calnon
 **License**: MIT License
 **Version**: 0.3.0
-**Last Updated**: 2026-11-15
+**Last Updated**: 2026-12-29
 
 ---
 
@@ -175,7 +175,7 @@ GitHub Actions workflow (`.github/workflows/ci.yml`, v0.2.0):
 
 ### Sequence-Safety Net (required check; rollout W2, 2026-08-08)
 
-Two workflows port the ecosystem sequence-safety screens (the 2026-07-28 Cursor-PR-flood remediation) into juniper-deploy as the final consumer of the rollout (8th of 8 repos). Both consume the published `juniper-ci-tools>=0.9.0,<0.10.0` package — no inline copy lives in this repo.
+Two workflows port the ecosystem sequence-safety screens (the 2026-07-28 Cursor-PR-flood remediation) into juniper-deploy as the final consumer of the rollout (8th of 8 repos). Both consume the published `juniper-ci-tools>=0.11.1,<0.12.0` package — no inline copy lives in this repo.
 
 | Workflow | Trigger | Role |
 |----------|---------|------|
