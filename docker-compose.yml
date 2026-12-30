@@ -174,7 +174,7 @@ services:
         GIT_SHA: "${GIT_SHA_DATA:-}"
         BUILD_DATE: "${BUILD_DATE:-}"
         APP_VERSION: "${APP_VERSION_DATA:-}"
-    image: ghcr.io/pcalnon/juniper-data:0.19.0
+    image: ghcr.io/pcalnon/juniper-data:0.19.1
     logging: *logging
     container_name: juniper-data
     # No host port is published. Other services reach data over the internal
@@ -245,7 +245,7 @@ services:
         GIT_SHA: "${GIT_SHA_CASCOR:-}"
         BUILD_DATE: "${BUILD_DATE:-}"
         APP_VERSION: "${APP_VERSION_CASCOR:-}"
-    image: ghcr.io/pcalnon/juniper-cascor:0.17.1
+    image: ghcr.io/pcalnon/juniper-cascor:0.17.2
     logging: *logging
     container_name: juniper-cascor
     ports:
@@ -448,7 +448,7 @@ services:
         GIT_SHA: "${GIT_SHA_CASCOR:-}"
         BUILD_DATE: "${BUILD_DATE:-}"
         APP_VERSION: "${APP_VERSION_CASCOR:-}"
-    image: ghcr.io/pcalnon/juniper-cascor:0.17.1
+    image: ghcr.io/pcalnon/juniper-cascor:0.17.2
     logging: *logging
     container_name: juniper-cascor-demo
     ports:
@@ -546,7 +546,7 @@ services:
   # ═══════════════════════════════════════════════════════════════════════════
   demo-seed:
     profiles: ["demo"]
-    image: ghcr.io/pcalnon/juniper-data:0.19.0
+    image: ghcr.io/pcalnon/juniper-data:0.19.1
     logging: *logging
     # Pinned to the SAME ref as the `juniper-data` service above: demo-seed has
     # no `build:` of its own — it reuses the data image with an `entrypoint:`
