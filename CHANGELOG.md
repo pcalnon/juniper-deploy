@@ -186,6 +186,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **The images of the logging plan's phase 3 are pinned: `juniper-canopy` `0.12.0`, `juniper-data` `0.19.0`,
+  `juniper-recurrence` `0.11.0`, `juniper-cascor` `0.17.1` and `juniper-cascor-worker` `0.10.0`**, in
+  `docker-compose.yml` and, for all but recurrence, which Helm does not deploy, `k8s/helm/juniper/values.yaml`. The pins
+  were `0.11.0`, `0.18.1`, `0.10.0`, `0.17.0` and `0.9.0`. The Overtoad approved the five releases on 2026-12-30, and all
+  are on PyPI and GHCR since that day (juniper-ml's
+  `notes/JUNIPER_2026-12-26_JUNIPER-ECOSYSTEM_LOGGING-IMPLEMENTATION-PLAN.md` §3.1).
+  - **BREAKING for a reader of container logs.** Application records of canopy, data, recurrence and the worker go to
+    stdout in one shape, `[file: function:line] (2026-12-30T21:51:41.560Z) [LEVEL] message`; data's, recurrence's and the
+    worker's went to stderr in another. uvicorn's own startup lines stay on stderr. `docker compose logs` shows both.
+    cascor's records keep the shape 0.17.0 gave them.
+  - **canopy writes no log file.** `logs/system.log`, `logs/training.log` and `logs/ui.log` are gone, and its audit events
+    go to stdout marked `[audit]`, unless `JUNIPER_CANOPY_LOG_MODE=custom`.
+  - **An unknown level or format name stops canopy, data, recurrence and the worker at startup**; it was read as INFO or
+    text. The names are TRACE, VERBOSE, DEBUG, INFO, STATUS, AUDIT, WARNING, ERROR, CRITICAL and FATAL, and `text` or
+    `json`. Every default in this repository is one of them.
+  - **recurrence's new `serve` default, `127.0.0.1`, does not reach this stack**: compose sets
+    `JUNIPER_RECURRENCE_HOST` to `0.0.0.0`.
+  - **cascor refuses a trained candidate whose largest weight or bias exceeds 20** (juniper-cascor#856); 0.17.0 accepted
+    up to 1000 locally and 100 from a worker.
+  - **Not in these images**: the fix that keeps exception text out of `/v1/health/live`'s 503 body (SEC-F35,
+    juniper-cascor#863 and juniper-data#591) merged after both releases.
+  - **The images, verified on GHCR 2026-12-30**: each tag resolves to an index with linux/amd64 and linux/arm64, and
+    `org.opencontainers.image.revision` is the release's commit. canopy `sha256:267cf7b5…` (`71059480`), data
+    `sha256:2f82bcf8…` (`5f943657`), recurrence `sha256:1490b58c…` (`8bed5925`), cascor `sha256:41b9c035…` (`3d1598e5`),
+    worker `sha256:c318d0f5…` (`f5ca2cd0`). Every one runs `juniper-logging` 0.1.2.
+
 - **`juniper-cascor-worker` pinned to `0.9.0`** in `docker-compose.yml` and `k8s/helm/juniper/values.yaml` (the
   Overtoad approved the phase 2 releases on 2026-12-27). The pin was `0.7.0`; it skips 0.8.0. 0.9.0 is the Release
   `v0.9.0` (commit `64c204a1`, 2026-12-29), on GHCR from `publish-image.yml` run 52434770151. Its PyPI upload,
