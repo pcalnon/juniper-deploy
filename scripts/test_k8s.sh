@@ -211,8 +211,20 @@ step "Install Helm chart"
 
 kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
 
+# The chart refuses to install without API keys (auth.requireAuth defaults to true).
+# These are made per run and live only in the test cluster's Secret.
+random_key() { head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
+DATA_KEY="$(random_key)"
+CASCOR_KEY="$(random_key)"
+CANOPY_KEY="$(random_key)"
+
 helm install "$RELEASE_NAME" "$CHART_DIR" \
     --namespace "$NAMESPACE" \
+    --set secrets.data.juniper_data_api_keys="$DATA_KEY" \
+    --set secrets.data.juniper_data_api_key="$DATA_KEY" \
+    --set secrets.data.juniper_cascor_api_keys="$CASCOR_KEY" \
+    --set secrets.data.cascor_auth_token="$CASCOR_KEY" \
+    --set secrets.data.canopy_api_key="$CANOPY_KEY" \
     --set worker.autoscaling.enabled=false \
     --set worker.replicaCount=1 \
     --set networkPolicies.enabled=false \

@@ -75,10 +75,20 @@ spec:
             - name: REDIS_URL
               value: {{ include "juniper.redis.url" . | quote }}
             {{- end }}
+            {{- if not (hasKey (.Values.canopy.env | default dict) "JUNIPER_CANOPY_REQUIRE_AUTH") }}
+            # Fail closed: without a key the service refuses to start (values: auth.requireAuth).
+            - name: JUNIPER_CANOPY_REQUIRE_AUTH
+              value: {{ .Values.auth.requireAuth | quote }}
+            {{- end }}
             - name: CANOPY_API_KEY_FILE
               value: "/etc/juniper/secrets/canopy_api_key"
             - name: JUNIPER_CASCOR_API_KEY_FILE
               value: "/etc/juniper/secrets/juniper_cascor_api_keys"
+            # The key canopy sends on every juniper-data request, the one cascor sends too.
+            # Until auth.requireAuth existed the chart gave canopy none, so every such call
+            # was refused as soon as juniper-data had a key.
+            - name: JUNIPER_CANOPY_JUNIPER_DATA_API_KEY_FILE
+              value: "/etc/juniper/secrets/juniper_data_api_key"
             - name: PYTHONDONTWRITEBYTECODE
               value: "1"
           livenessProbe:

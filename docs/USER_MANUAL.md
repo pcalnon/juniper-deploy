@@ -195,18 +195,31 @@ The Juniper stack can be deployed to Kubernetes using the Helm chart at `k8s/hel
 
 ### Installation
 
+The chart requires API keys: `auth.requireAuth` defaults to `true`, and `helm install` fails, naming the key, while one is missing. Put them in a values file that stays out of git (generate each with `openssl rand -hex 32`):
+
+```yaml
+# juniper-keys.yaml
+secrets:
+  data:
+    juniper_data_api_keys: "<data key>"      # keys juniper-data accepts
+    juniper_data_api_key: "<data key>"       # key cascor and canopy send to juniper-data
+    juniper_cascor_api_keys: "<cascor key>"  # keys juniper-cascor accepts
+    cascor_auth_token: "<cascor key>"        # key the workers send to cascor
+    canopy_api_key: "<canopy key>"           # key juniper-canopy accepts
+```
+
 ```bash
 # Build subchart dependencies (Redis, etc.)
 helm dependency build k8s/helm/juniper/
 
 # Install with defaults
-helm install juniper k8s/helm/juniper/
+helm install juniper k8s/helm/juniper/ -f juniper-keys.yaml
 
 # Install with production overlay (JSON logs, metrics, TLS, scaled workers)
-helm install juniper k8s/helm/juniper/ -f k8s/helm/juniper/values-production.yaml
+helm install juniper k8s/helm/juniper/ -f k8s/helm/juniper/values-production.yaml -f juniper-keys.yaml
 
 # Install in demo mode (auto-start training, no workers)
-helm install juniper k8s/helm/juniper/ -f k8s/helm/juniper/values-demo.yaml
+helm install juniper k8s/helm/juniper/ -f k8s/helm/juniper/values-demo.yaml -f juniper-keys.yaml
 ```
 
 ### What Gets Deployed
@@ -238,16 +251,23 @@ Kubernetes does not have Docker Compose's `depends_on`. Instead, each Deployment
 The Helm chart preserves the existing `_FILE` env var pattern from Docker Compose. Secrets are mounted as files at `/etc/juniper/secrets/` (instead of Docker's `/run/secrets/`):
 
 ```bash
-# Provide secrets at install time
+# Provide secrets at install time, from the files the compose stack uses
 helm install juniper k8s/helm/juniper/ \
   --set-file secrets.data.juniper_data_api_keys=secrets/juniper_data_api_keys.txt \
-  --set-file secrets.data.juniper_cascor_api_keys=secrets/juniper_cascor_api_keys.txt
+  --set-file secrets.data.juniper_data_api_key=secrets/juniper_data_api_keys.txt \
+  --set-file secrets.data.juniper_cascor_api_keys=secrets/juniper_cascor_api_keys.txt \
+  --set-file secrets.data.cascor_auth_token=secrets/cascor_auth_token.txt \
+  --set-file secrets.data.canopy_api_key=secrets/canopy_api_key.txt
 
 # Or use a pre-existing Kubernetes Secret
 helm install juniper k8s/helm/juniper/ \
   --set secrets.create=false \
   --set secrets.existingSecret=my-vault-secret
 ```
+
+**Authentication is on by default.** `auth.requireAuth: true` starts juniper-data, juniper-cascor and juniper-canopy with `JUNIPER_<SVC>_REQUIRE_AUTH=true`, so each refuses to start without a key. When the chart creates the Secret, it also refuses to render while one of the five keys above is empty, and the error names the key. It checks that each key is set, not that they agree: `juniper_data_api_key` must be one of `juniper_data_api_keys`, and `cascor_auth_token` one of `juniper_cascor_api_keys`. With `existingSecret` the chart cannot read the keys, and the services' own startup check is the guard.
+
+`--set auth.requireAuth=false` renders without keys and runs every service without authentication. Use it only on a throwaway cluster that nothing else can reach.
 
 ### Worker Auto-Scaling
 
@@ -290,7 +310,7 @@ When `networkPolicies.enabled: true` (default), the chart enforces network segme
 helm status juniper
 
 # Upgrade with new values
-helm upgrade juniper k8s/helm/juniper/ -f k8s/helm/juniper/values-production.yaml
+helm upgrade juniper k8s/helm/juniper/ -f k8s/helm/juniper/values-production.yaml -f juniper-keys.yaml
 
 # Run connectivity tests
 helm test juniper

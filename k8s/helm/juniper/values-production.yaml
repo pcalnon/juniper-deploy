@@ -1,7 +1,8 @@
 ---
 # =============================================================================
 # Juniper Helm Chart — Production Values Overlay
-# Usage: helm install juniper ./k8s/helm/juniper -f ./k8s/helm/juniper/values-production.yaml
+# Usage: helm install juniper ./k8s/helm/juniper -f ./k8s/helm/juniper/values-production.yaml -f <your-keys.yaml>
+#        The chart needs API keys (auth.requireAuth in values.yaml); docs/USER_MANUAL.md shows the keys file.
 # =============================================================================
 
 data:

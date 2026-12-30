@@ -46,6 +46,11 @@ spec:
             - name: {{ $key }}
               value: {{ $value | quote }}
             {{- end }}
+            {{- if not (hasKey (.Values.data.env | default dict) "JUNIPER_DATA_REQUIRE_AUTH") }}
+            # Fail closed: without a key the service refuses to start (values: auth.requireAuth).
+            - name: JUNIPER_DATA_REQUIRE_AUTH
+              value: {{ .Values.auth.requireAuth | quote }}
+            {{- end }}
             - name: JUNIPER_DATA_API_KEYS_FILE
               value: "/etc/juniper/secrets/juniper_data_api_keys"
             - name: PYTHONDONTWRITEBYTECODE

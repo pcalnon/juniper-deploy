@@ -59,6 +59,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from constants import HELM_AUTH_SET_VALUES
 
 CHART_DIR = Path(__file__).resolve().parent.parent / "k8s" / "helm" / "juniper"
 RELEASE_NAME = "juniper-test"
@@ -78,7 +79,7 @@ pytestmark = pytest.mark.skipif(
 
 def _render_chart(*, set_values: list[str] | None = None) -> list[dict]:
     cmd = ["helm", "template", RELEASE_NAME, str(CHART_DIR)]
-    for kv in set_values or ():
+    for kv in (*HELM_AUTH_SET_VALUES, *(set_values or ())):
         cmd += ["--set", kv]
     result = subprocess.run(cmd, capture_output=True, text=True, check=False)
     assert result.returncode == 0, f"helm template failed:\nstderr={result.stderr}\nstdout={result.stdout[:500]}"

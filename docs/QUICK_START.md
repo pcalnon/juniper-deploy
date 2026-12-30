@@ -110,18 +110,31 @@ make obs
 
 ### Install via Helm
 
+The chart requires API keys: `auth.requireAuth` defaults to `true`, and `helm install` fails, naming the key, while one is missing. Put them in a values file that stays out of git (generate each with `openssl rand -hex 32`):
+
+```yaml
+# juniper-keys.yaml
+secrets:
+  data:
+    juniper_data_api_keys: "<data key>"      # keys juniper-data accepts
+    juniper_data_api_key: "<data key>"       # key cascor and canopy send to juniper-data
+    juniper_cascor_api_keys: "<cascor key>"  # keys juniper-cascor accepts
+    cascor_auth_token: "<cascor key>"        # key the workers send to cascor
+    canopy_api_key: "<canopy key>"           # key juniper-canopy accepts
+```
+
 ```bash
 # Build dependencies (Redis subchart)
 helm dependency build k8s/helm/juniper/
 
 # Install with default values
-helm install juniper k8s/helm/juniper/
+helm install juniper k8s/helm/juniper/ -f juniper-keys.yaml
 
 # Install with production values (JSON logs, metrics, TLS, scaled workers)
-helm install juniper k8s/helm/juniper/ -f k8s/helm/juniper/values-production.yaml
+helm install juniper k8s/helm/juniper/ -f k8s/helm/juniper/values-production.yaml -f juniper-keys.yaml
 
 # Install demo mode (auto-start training, no workers)
-helm install juniper k8s/helm/juniper/ -f k8s/helm/juniper/values-demo.yaml
+helm install juniper k8s/helm/juniper/ -f k8s/helm/juniper/values-demo.yaml -f juniper-keys.yaml
 ```
 
 ### Verify
