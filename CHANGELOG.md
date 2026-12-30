@@ -186,6 +186,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **Every compose service rotates its container log and names its log mode** (PR 4.1 of juniper-ml's
+  `notes/JUNIPER_2026-12-26_JUNIPER-ECOSYSTEM_LOGGING-IMPLEMENTATION-PLAN.md`; LR-04, LR-34, LR-C1).
+  - **Rotation.** Each service sets `logging:` to Docker's `local` driver with 5 files of 10 MB. Docker's default driver
+    never rotated them. An existing container keeps its old driver until it is recreated; recreating it drops its old
+    log, as it always did.
+  - **Mode.** `JUNIPER_<APP>_LOG_MODE` is `12factor`, which every image already picked for itself inside a container.
+    The cascor services take `JUNIPER_CASCOR_LOG_MODE=custom`, because only they have a log volume.
+  - **One log volume per cascor instance.** `juniper-cascor-demo` mounts the new `juniper-cascor-demo-logs`; both
+    services shared `juniper-cascor-logs`.
+  - **Prefixed host variables.** `JUNIPER_CASCOR_LOG_LEVEL`, `JUNIPER_RECURRENCE_LOG_LEVEL` and
+    `JUNIPER_CANOPY_LOG_FORMAT` replace `CASCOR_LOG_LEVEL`, `RECURRENCE_LOG_LEVEL` and `CANOPY_LOG_FORMAT`, which are
+    still read when the prefixed name is unset. `docs/OBSERVABILITY_GUIDE.md` and `.env.example` already told operators
+    to set two of the prefixed names, which compose ignored. New: canopy's and the worker's level, and the worker's and
+    recurrence's format.
+  - **Checks.** `tests/test_compose_logging.py`, and `scripts/test_container_logs.sh`, which starts the five services on
+    a read-only root and reads their records from `docker compose logs`. `container-logs-smoke.yml` runs it when the
+    compose file changes; it is not a required check.
+
 - **The images of the logging plan's phase 3 are pinned: `juniper-canopy` `0.12.0`, `juniper-data` `0.19.0`,
   `juniper-recurrence` `0.11.0`, `juniper-cascor` `0.17.1` and `juniper-cascor-worker` `0.10.0`**, in
   `docker-compose.yml` and, for all but recurrence, which Helm does not deploy, `k8s/helm/juniper/values.yaml`. The pins

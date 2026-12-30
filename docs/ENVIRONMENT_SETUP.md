@@ -93,11 +93,11 @@ CANOPY_PORT=8050
 **Logging (adjust per environment):**
 
 ```bash
-JUNIPER_DATA_LOG_LEVEL=INFO        # DEBUG, INFO, WARNING, ERROR
-CASCOR_LOG_LEVEL=INFO
+JUNIPER_DATA_LOG_LEVEL=INFO        # an unknown name stops the service; names: REFERENCE.md, Logging
+JUNIPER_CASCOR_LOG_LEVEL=INFO
 JUNIPER_DATA_LOG_FORMAT=text       # text or json
 JUNIPER_CASCOR_LOG_FORMAT=text
-CANOPY_LOG_FORMAT=text
+JUNIPER_CANOPY_LOG_FORMAT=text
 ```
 
 **Metrics (enable for observability profile):**

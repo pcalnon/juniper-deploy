@@ -1,0 +1,31 @@
+# Container-log smoke (juniper-ml logging plan PR 4.1, LR-C1): the five Juniper services start on a
+# read-only root and `docker compose logs` returns their records. It pulls about 6 GB of images, so it
+# runs only when what it checks changes, and it is not a required check: a path-filtered workflow that
+# did not run would leave a required context waiting forever.
+name: Container Logs Smoke
+
+on:
+  pull_request:
+    paths:
+      - docker-compose.yml
+      - scripts/test_container_logs.sh
+      - .github/workflows/container-logs-smoke.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: container-logs-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Container Logs Smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/test_container_logs.sh

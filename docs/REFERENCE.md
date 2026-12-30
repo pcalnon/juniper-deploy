@@ -2,9 +2,9 @@
 
 ## juniper-deploy Technical Reference
 
-**Version:** 0.2.3
+**Version:** 0.2.4
 **Status:** Active
-**Last Updated:** November 15, 2026
+**Last Updated:** December 30, 2026
 **Project:** Juniper - Docker Compose & Kubernetes Orchestration
 
 ---
@@ -240,11 +240,20 @@ Compose secret definitions reference local files in `secrets/`:
 
 | Variable | Default | Options |
 |----------|---------|---------|
-| `JUNIPER_DATA_LOG_LEVEL` | `INFO` | DEBUG, INFO, WARNING, ERROR |
-| `CASCOR_LOG_LEVEL` | `INFO` | DEBUG, INFO, WARNING, ERROR |
-| `JUNIPER_DATA_LOG_FORMAT` | `text` | text, json |
-| `JUNIPER_CASCOR_LOG_FORMAT` | `text` | text, json |
-| `CANOPY_LOG_FORMAT` | `text` | text, json |
+| `JUNIPER_<APP>_LOG_LEVEL` | `INFO` | TRACE, VERBOSE, DEBUG, INFO, STATUS, AUDIT, WARNING, ERROR, CRITICAL, FATAL |
+| `JUNIPER_<APP>_LOG_FORMAT` | `text` | text, json |
+| `JUNIPER_CASCOR_LOG_MODE` | `12factor` | 12factor, custom |
+
+`<APP>` is `DATA`, `CASCOR`, `CASCOR_WORKER`, `RECURRENCE` or `CANOPY`. The demo and dev variants take the mode only.
+An unknown level or format stops data, recurrence, the worker and canopy at startup. The host-side names
+`CASCOR_LOG_LEVEL`, `RECURRENCE_LOG_LEVEL` and `CANOPY_LOG_FORMAT` are legacy: each is read when the prefixed name is
+unset.
+
+Every service runs in 12-factor mode: records go to stdout, no log file is opened, and `docker compose logs` reads them.
+Docker keeps them through the `local` driver, 5 files of 10 MB per container; the oldest file goes first, so this bounds
+disk use and not the age of a record, canopy's `[audit]` records included. Only the two cascor services have a log
+volume (`juniper-cascor-logs`, `juniper-cascor-demo-logs`), so only they offer `custom`, which writes
+`juniper_cascor.<pid>.log` there. An existing container keeps its old driver until it is recreated.
 
 ### Observability
 
@@ -509,6 +518,7 @@ All file-based secrets are mounted at `/etc/juniper/secrets/` (read-only).
 | `scripts/test_health_enhanced.sh` | Enhanced health response validation (8 steps) | -- |
 | `scripts/test_recurrence_snapshots.sh [--timeout SECONDS] [--keep]` | Recurrence snapshot persistence smoke: save → restart → recreate → list → restore (8 steps) | 120s per health wait |
 | `scripts/test_canopy_recurrence_smoke.sh [--published] [--image SERVICE=REF] [--data-image REF] [--runner-image REF] [--timeout SECONDS] [--fit-timeout SECONDS] [--keep]` | W1.11 canopy → recurrence → juniper-data smoke: runs `tests/test_canopy_recurrence_equities_smoke.py` in the test-runner against an isolated, unpublished, renamed copy of the stack (5 steps) | 300s bring-up; 360s fit |
+| `scripts/test_container_logs.sh [--timeout SECONDS] [--keep]` | Container-log smoke: the five services start on a read-only root and `docker compose logs` returns their records | 300s bring-up |
 | `scripts/test_k8s.sh [--driver kind\|minikube] [--no-teardown]` | Kubernetes integration test (local cluster) | 300s |
 
 ---
@@ -562,7 +572,7 @@ All values use `${VAR:-default}` substitution in `docker-compose.yml`. Copy `.en
 | `CASCOR_HOST` | juniper-cascor | `0.0.0.0` | Maps to `JUNIPER_CASCOR_HOST` in container |
 | `CASCOR_PORT` | juniper-cascor | `8200` | Internal container port; maps to `JUNIPER_CASCOR_PORT` |
 | `CASCOR_HOST_PORT` | juniper-cascor | `8201` | Host-exposed port (avoids port 8200 conflicts) |
-| `CASCOR_LOG_LEVEL` | juniper-cascor | `INFO` | Maps to `JUNIPER_CASCOR_LOG_LEVEL` in container |
+| `JUNIPER_CASCOR_LOG_LEVEL` | juniper-cascor | `INFO` | The legacy `CASCOR_LOG_LEVEL` is read when this is unset |
 | `CANOPY_HOST` | juniper-canopy | `0.0.0.0` | |
 | `CANOPY_PORT` | juniper-canopy | `8050` | |
 
@@ -597,7 +607,7 @@ All values use `${VAR:-default}` substitution in `docker-compose.yml`. Copy `.en
 | `JUNIPER_CASCOR_LOG_FORMAT` | juniper-cascor | `text` |
 | `JUNIPER_CASCOR_SENTRY_DSN` | juniper-cascor | *(unset)* |
 | `JUNIPER_CASCOR_METRICS_ENABLED` | juniper-cascor | `false` |
-| `CANOPY_LOG_FORMAT` | juniper-canopy | `text` |
+| `JUNIPER_CANOPY_LOG_FORMAT` | juniper-canopy | `text` |
 | `CANOPY_SENTRY_DSN` | juniper-canopy | *(unset)* |
 | `CANOPY_METRICS_ENABLED` | juniper-canopy | `false` |
 
@@ -826,6 +836,7 @@ Relocated verbatim from `AGENTS.md` § Quick Reference → Key Files (2026-10-26
 | `docs/` | 8 documentation files (see Documentation section) |
 | **CI/CD** | |
 | `.github/workflows/ci.yml` | GitHub Actions pipeline (pre-commit, compose validation, Docker integration) |
+| `.github/workflows/container-logs-smoke.yml` | Runs `scripts/test_container_logs.sh` when `docker-compose.yml`, the script or the workflow changes; not a required check |
 | `.github/workflows/sequence-safety.yml` | Per-PR REQUIRED sequence-safety screens (symbol-loss + docs deletion-magnitude via `juniper-ci-tools`) |
 | `.github/workflows/main-verify.yml` | Post-merge bypass-proof sequence-safety net (screens-only; stable-title tracking issue) |
 | `.github/CODEOWNERS` | Code ownership rules |
@@ -1130,6 +1141,6 @@ numpy>=1.24
 
 ---
 
-**Last Updated:** November 15, 2026
-**Version:** 0.2.3
+**Last Updated:** December 30, 2026
+**Version:** 0.2.4
 **Maintainer:** Paul Calnon
