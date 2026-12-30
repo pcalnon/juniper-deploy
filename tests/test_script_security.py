@@ -34,6 +34,7 @@ SHELL_SCRIPTS = [
     "test_health_enhanced.sh",
     "test_recurrence_snapshots.sh",
     "test_canopy_recurrence_smoke.sh",
+    "test_container_logs.sh",
 ]
 
 

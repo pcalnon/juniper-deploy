@@ -150,7 +150,7 @@ curl -s 'http://localhost:9090/api/v1/query?query=juniper_data_requests_total' |
 | `JUNIPER_DATA_API_KEYS` | *(unset)* | API keys accepted by juniper-data |
 | `JUNIPER_CASCOR_API_KEYS` | *(unset)* | API keys accepted by juniper-cascor |
 | `JUNIPER_DATA_LOG_LEVEL` | `INFO` | Log level for juniper-data |
-| `CASCOR_LOG_LEVEL` | `INFO` | Log level for juniper-cascor |
+| `JUNIPER_CASCOR_LOG_LEVEL` | `INFO` | Log level for juniper-cascor |
 | `GF_SECURITY_ADMIN_PASSWORD` | `admin` | Grafana admin password |
 
 Docker secret file variables in `docker-compose.yml`:

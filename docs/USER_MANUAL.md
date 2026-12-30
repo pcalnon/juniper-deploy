@@ -432,8 +432,8 @@ cp .env.secrets.example .env.secrets
 ### Log Levels
 
 ```bash
-JUNIPER_DATA_LOG_LEVEL=INFO    # DEBUG, INFO, WARNING, ERROR
-CASCOR_LOG_LEVEL=INFO
+JUNIPER_DATA_LOG_LEVEL=INFO    # an unknown name stops the service; names: REFERENCE.md, Logging
+JUNIPER_CASCOR_LOG_LEVEL=INFO
 ```
 
 ### Log Format
@@ -441,7 +441,7 @@ CASCOR_LOG_LEVEL=INFO
 ```bash
 JUNIPER_DATA_LOG_FORMAT=text   # text (human-readable) or json (structured)
 JUNIPER_CASCOR_LOG_FORMAT=text
-CANOPY_LOG_FORMAT=text
+JUNIPER_CANOPY_LOG_FORMAT=text
 ```
 
 ### Viewing Logs

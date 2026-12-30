@@ -147,6 +147,19 @@ x-resources-tiny: &resources-tiny
       cpus: "${RESOURCES_TINY_CPUS_RESERVATION:-0.1}"
       memory: ${RESOURCES_TINY_MEMORY_RESERVATION:-64M}
 
+# ═══════════════════════════════════════════════════════════════════════════
+# Container log rotation (juniper-ml logging plan PR 4.1; LR-04, LR-C1)
+# Every service logs to stdout and the Docker daemon keeps the record. Docker's
+# default driver never rotates, so a long-lived container could fill the disk.
+# `docker compose logs` reads the `local` driver as it does `json-file`.
+# Rotation is by size, so it bounds the disk, not the age of a record.
+# ═══════════════════════════════════════════════════════════════════════════
+x-logging: &logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   # ═══════════════════════════════════════════════════════════════════════════
   # JuniperData — Dataset Generation Service (port 8100)
@@ -162,6 +175,7 @@ services:
         BUILD_DATE: "${BUILD_DATE:-}"
         APP_VERSION: "${APP_VERSION_DATA:-}"
     image: ghcr.io/pcalnon/juniper-data:0.19.0
+    logging: *logging
     container_name: juniper-data
     # No host port is published. Other services reach data over the internal
     # `backend` and `data` networks (http://juniper-data:8100), and
@@ -181,6 +195,7 @@ services:
       JUNIPER_DATA_HOST: "${JUNIPER_DATA_HOST:-0.0.0.0}"
       JUNIPER_DATA_PORT: "${JUNIPER_DATA_PORT:-8100}"
       JUNIPER_DATA_LOG_LEVEL: "${JUNIPER_DATA_LOG_LEVEL:-INFO}"
+      JUNIPER_DATA_LOG_MODE: "12factor"
       # DEPLOY-11: API keys are read exclusively from the Docker secret file.
       # The plain `${JUNIPER_DATA_API_KEYS:-}` env var was removed because its
       # empty default silently disabled auth when the operator didn't set it.
@@ -231,6 +246,7 @@ services:
         BUILD_DATE: "${BUILD_DATE:-}"
         APP_VERSION: "${APP_VERSION_CASCOR:-}"
     image: ghcr.io/pcalnon/juniper-cascor:0.17.1
+    logging: *logging
     container_name: juniper-cascor
     ports:
       - "${BIND_HOST:-127.0.0.1}:${CASCOR_HOST_PORT:-8201}:${CASCOR_PORT:-8200}"
@@ -259,7 +275,11 @@ services:
       # is intentionally NOT set anywhere: no fronting authenticating proxy exists yet
       # (deferred D7).
       JUNIPER_CASCOR_LOOPBACK_PUBLISH_ATTESTED: "true"
-      JUNIPER_CASCOR_LOG_LEVEL: "${CASCOR_LOG_LEVEL:-INFO}"
+      # CASCOR_LOG_LEVEL is the legacy host-side name; the prefixed one wins.
+      JUNIPER_CASCOR_LOG_LEVEL: "${JUNIPER_CASCOR_LOG_LEVEL:-${CASCOR_LOG_LEVEL:-INFO}}"
+      # `custom` writes juniper_cascor.<pid>.log to the juniper-cascor-logs volume.
+      # Only the two cascor services have a log volume, so only they offer a choice.
+      JUNIPER_CASCOR_LOG_MODE: "${JUNIPER_CASCOR_LOG_MODE:-12factor}"
       JUNIPER_CASCOR_RATE_LIMIT_ENABLED: "${JUNIPER_CASCOR_RATE_LIMIT_ENABLED:-true}"
       JUNIPER_CASCOR_RATE_LIMIT_REQUESTS_PER_MINUTE: "${JUNIPER_CASCOR_RATE_LIMIT_REQUESTS_PER_MINUTE:-60}"
       # DEPLOY-11: API keys are read from secret files only. The plain
@@ -368,6 +388,7 @@ services:
         BUILD_DATE: "${BUILD_DATE:-}"
         APP_VERSION: "${APP_VERSION_WORKER:-}"
     image: ghcr.io/pcalnon/juniper-cascor-worker:0.10.0
+    logging: *logging
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -383,6 +404,9 @@ services:
       # verification before renaming.
       JUNIPER_CASCOR_WORKER_SERVER_URL: "${CASCOR_WORKER_SERVER_URL:-ws://juniper-cascor:8200/ws/v1/workers}"
       JUNIPER_CASCOR_WORKER_HEARTBEAT_INTERVAL: "${CASCOR_WORKER_HEARTBEAT_INTERVAL:-10.0}"
+      JUNIPER_CASCOR_WORKER_LOG_LEVEL: "${JUNIPER_CASCOR_WORKER_LOG_LEVEL:-INFO}"
+      JUNIPER_CASCOR_WORKER_LOG_FORMAT: "${JUNIPER_CASCOR_WORKER_LOG_FORMAT:-text}"
+      JUNIPER_CASCOR_WORKER_LOG_MODE: "12factor"
       # DEPLOY-09: Auth token is read exclusively from the Docker secret file
       # mounted at /run/secrets/cascor_auth_token. The plain CASCOR_AUTH_TOKEN
       # env var was removed to keep the secret out of `docker inspect`, env
@@ -425,6 +449,7 @@ services:
         BUILD_DATE: "${BUILD_DATE:-}"
         APP_VERSION: "${APP_VERSION_CASCOR:-}"
     image: ghcr.io/pcalnon/juniper-cascor:0.17.1
+    logging: *logging
     container_name: juniper-cascor-demo
     ports:
       - "${BIND_HOST:-127.0.0.1}:${CASCOR_HOST_PORT:-8201}:${CASCOR_PORT:-8200}"
@@ -443,6 +468,7 @@ services:
       # AUTH_PROXY_ATTESTED intentionally unset (no fronting proxy yet — D7).
       JUNIPER_CASCOR_LOOPBACK_PUBLISH_ATTESTED: "true"
       JUNIPER_CASCOR_LOG_LEVEL: "INFO"
+      JUNIPER_CASCOR_LOG_MODE: "${JUNIPER_CASCOR_LOG_MODE:-12factor}"
       # DEPLOY-10: rate-limiting on by default even in demo profiles. Auth
       # remains intentionally disabled here so the demo is open-by-design,
       # but unbounded request rates would still let a single client knock
@@ -492,7 +518,7 @@ services:
       # JUNIPER_CASCOR_DEMO_SNAPSHOTS_HOST_DIR alone to keep demo artifacts out of the research
       # archive without moving the canonical service.
       - ${JUNIPER_CASCOR_DEMO_SNAPSHOTS_HOST_DIR:-${JUNIPER_CASCOR_SNAPSHOTS_HOST_DIR:-../juniper-cascor/cascor-snapshots}}:/app/cascor-snapshots
-      - juniper-cascor-logs:/app/logs
+      - juniper-cascor-demo-logs:/app/logs
     secrets:
       # Outbound juniper-data key for the cascor-demo auto-start flow.
       # See JUNIPER_DATA_API_KEY_FILE comment above.
@@ -521,6 +547,7 @@ services:
   demo-seed:
     profiles: ["demo"]
     image: ghcr.io/pcalnon/juniper-data:0.19.0
+    logging: *logging
     # Pinned to the SAME ref as the `juniper-data` service above: demo-seed has
     # no `build:` of its own — it reuses the data image with an `entrypoint:`
     # override — so the "keep `build:` for local dev" rule is inapplicable here
@@ -596,6 +623,7 @@ services:
         BUILD_DATE: "${BUILD_DATE:-}"
         APP_VERSION: "${APP_VERSION_RECURRENCE:-}"
     image: ghcr.io/pcalnon/juniper-recurrence:0.11.0
+    logging: *logging
     container_name: juniper-recurrence
     ports:
       - "${BIND_HOST:-127.0.0.1}:${RECURRENCE_HOST_PORT:-8211}:${RECURRENCE_PORT:-8210}"
@@ -606,7 +634,10 @@ services:
     environment:
       JUNIPER_RECURRENCE_HOST: "${RECURRENCE_HOST:-0.0.0.0}"
       JUNIPER_RECURRENCE_PORT: "${RECURRENCE_PORT:-8210}"
-      JUNIPER_RECURRENCE_LOG_LEVEL: "${RECURRENCE_LOG_LEVEL:-INFO}"
+      # RECURRENCE_LOG_LEVEL is the legacy host-side name; the prefixed one wins.
+      JUNIPER_RECURRENCE_LOG_LEVEL: "${JUNIPER_RECURRENCE_LOG_LEVEL:-${RECURRENCE_LOG_LEVEL:-INFO}}"
+      JUNIPER_RECURRENCE_LOG_FORMAT: "${JUNIPER_RECURRENCE_LOG_FORMAT:-text}"
+      JUNIPER_RECURRENCE_LOG_MODE: "12factor"
       # The LMU /train + /crossval paths fetch datasets from juniper-data.
       JUNIPER_DATA_URL: "${JUNIPER_DATA_URL:-http://juniper-data:8100}"
       # Outbound juniper-data API key — the shared cross-service secret
@@ -684,6 +715,7 @@ services:
         BUILD_DATE: "${BUILD_DATE:-}"
         APP_VERSION: "${APP_VERSION_CANOPY:-}"
     image: ghcr.io/pcalnon/juniper-canopy:0.12.0
+    logging: *logging
     container_name: juniper-canopy
     ports:
       - "${BIND_HOST:-127.0.0.1}:${CANOPY_PORT:-8050}:${CANOPY_PORT:-8050}"
@@ -754,7 +786,10 @@ services:
       # kept its own variant (default `http://juniper-canopy-demo:8050`),
       # which masked the loss behind a single file-wide occurrence.
       JUNIPER_CANOPY_CASCOR_WS_ORIGIN: "${JUNIPER_CANOPY_CASCOR_WS_ORIGIN:-http://juniper-canopy:8050}"
-      JUNIPER_CANOPY_LOG_FORMAT: "${CANOPY_LOG_FORMAT:-text}"
+      JUNIPER_CANOPY_LOG_LEVEL: "${JUNIPER_CANOPY_LOG_LEVEL:-INFO}"
+      # CANOPY_LOG_FORMAT is the legacy host-side name; the prefixed one wins.
+      JUNIPER_CANOPY_LOG_FORMAT: "${JUNIPER_CANOPY_LOG_FORMAT:-${CANOPY_LOG_FORMAT:-text}}"
+      JUNIPER_CANOPY_LOG_MODE: "12factor"
       JUNIPER_CANOPY_SENTRY_DSN: "${CANOPY_SENTRY_DSN:-}"
       JUNIPER_CANOPY_METRICS_ENABLED: "${CANOPY_METRICS_ENABLED:-false}"
       # SEC-16 parity with juniper-data and juniper-cascor (juniper-canopy
@@ -828,6 +863,7 @@ services:
         BUILD_DATE: "${BUILD_DATE:-}"
         APP_VERSION: "${APP_VERSION_CANOPY:-}"
     image: ghcr.io/pcalnon/juniper-canopy:0.12.0
+    logging: *logging
     container_name: juniper-canopy-demo
     ports:
       - "${BIND_HOST:-127.0.0.1}:${CANOPY_PORT:-8050}:${CANOPY_PORT:-8050}"
@@ -853,6 +889,7 @@ services:
       # scripts/preflight_bind_posture.sh) and NOT the Phase-4 AUTH_PROXY flag.
       JUNIPER_CANOPY_LOOPBACK_PUBLISH_ATTESTED: "true"
       JUNIPER_CANOPY_SERVER__PORT: "8050"
+      JUNIPER_CANOPY_LOG_MODE: "12factor"
       # Origin header canopy-demo sends to cascor-demo on the /ws/control
       # upgrade. Default in canopy's settings is ``http://juniper-canopy:8050``
       # which is correct for the canonical full-profile flow but wrong for
@@ -919,6 +956,7 @@ services:
         BUILD_DATE: "${BUILD_DATE:-}"
         APP_VERSION: "${APP_VERSION_CANOPY:-}"
     image: ghcr.io/pcalnon/juniper-canopy:0.12.0
+    logging: *logging
     container_name: juniper-canopy-dev
     ports:
       - "${BIND_HOST:-127.0.0.1}:${CANOPY_PORT:-8050}:${CANOPY_PORT:-8050}"
@@ -950,6 +988,7 @@ services:
       # scripts/preflight_bind_posture.sh) and NOT the Phase-4 AUTH_PROXY flag.
       JUNIPER_CANOPY_LOOPBACK_PUBLISH_ATTESTED: "true"
       JUNIPER_CANOPY_SERVER__PORT: "8050"
+      JUNIPER_CANOPY_LOG_MODE: "12factor"
       # DEPLOY-10: rate-limit even when running canopy in dev/demo mode.
       JUNIPER_CANOPY_RATE_LIMIT_ENABLED: "${CANOPY_RATE_LIMIT_ENABLED:-true}"
       JUNIPER_CANOPY_RATE_LIMIT_REQUESTS_PER_MINUTE: "${CANOPY_RATE_LIMIT_REQUESTS_PER_MINUTE:-60}"
@@ -978,6 +1017,7 @@ services:
   # ═══════════════════════════════════════════════════════════════════════════
   prometheus:
     image: prom/prometheus:v3.10.0
+    logging: *logging
     container_name: juniper-prometheus
     profiles: ["observability"]
     extra_hosts:
@@ -1021,6 +1061,7 @@ services:
   # ═══════════════════════════════════════════════════════════════════════════
   alertmanager:
     image: prom/alertmanager:v0.27.0
+    logging: *logging
     container_name: juniper-alertmanager
     profiles: ["observability"]
     command:
@@ -1066,6 +1107,7 @@ services:
   # ═══════════════════════════════════════════════════════════════════════════
   grafana:
     image: grafana/grafana:12.4.0
+    logging: *logging
     container_name: juniper-grafana
     profiles: ["observability"]
     ports:
@@ -1093,6 +1135,7 @@ services:
   # ═══════════════════════════════════════════════════════════════════════════
   redis:
     image: redis:7.4-alpine
+    logging: *logging
     container_name: juniper-redis
     profiles: ["full", "test"]
     # SEC-F15: container hardening parity with the first-party app services
@@ -1137,6 +1180,7 @@ services:
     # `make doctor` is the detector; this service is now inside its coverage
     # domain, because it has both `image:` and `build:`.
     image: ghcr.io/pcalnon/juniper-deploy-test:0.3.0
+    logging: *logging
     container_name: juniper-test-runner
     environment:
       JUNIPER_TEST_DATA_URL: http://juniper-data:8100
@@ -1325,5 +1369,8 @@ volumes:
   # existing volume of that name is stale and can be removed with
   # `docker volume rm juniper-deploy_juniper-cascor-snapshots` once you have confirmed it is
   # empty (`docker run --rm -v juniper-deploy_juniper-cascor-snapshots:/v alpine ls -la /v`).
+  # One log volume per cascor instance: two processes never write one directory (LR-C1).
+  # Both stay empty unless JUNIPER_CASCOR_LOG_MODE=custom.
   juniper-cascor-logs:
+  juniper-cascor-demo-logs:
   grafana-data:

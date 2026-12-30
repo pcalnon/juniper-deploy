@@ -340,6 +340,9 @@ Do not add the `monitoring` subnet (`172.31.0.0/16`) unless a scrape target is i
 | `JUNIPER_DATA_LOG_LEVEL` | juniper-data | `INFO` | Log level |
 | `JUNIPER_CASCOR_LOG_LEVEL` | juniper-cascor | `INFO` | Log level |
 
+The recurrence service, the worker and canopy take the same two variables. Modes, rotation and the legacy names are in
+[REFERENCE.md § Logging](REFERENCE.md#logging).
+
 ### Sentry
 
 | Variable | Service | Description |

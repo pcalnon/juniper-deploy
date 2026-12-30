@@ -96,7 +96,7 @@ All values use `${VAR:-default}` substitution in [`docker-compose.yml`](docker-c
 | `CASCOR_HOST` | juniper-cascor | `0.0.0.0` | Maps to `JUNIPER_CASCOR_HOST` in container |
 | `CASCOR_PORT` | juniper-cascor | `8200` | Internal container port; maps to `JUNIPER_CASCOR_PORT` |
 | `CASCOR_HOST_PORT` | juniper-cascor | `8201` | Host-exposed port (avoids port 8200 conflicts) |
-| `CASCOR_LOG_LEVEL` | juniper-cascor | `INFO` | Maps to `JUNIPER_CASCOR_LOG_LEVEL` in container |
+| `JUNIPER_CASCOR_LOG_LEVEL` | juniper-cascor | `INFO` | The legacy `CASCOR_LOG_LEVEL` is read when this is unset |
 | `CANOPY_HOST` | juniper-canopy | `0.0.0.0` | |
 | `CANOPY_PORT` | juniper-canopy | `8050` | |
 | `BIND_HOST` | all published ports | `127.0.0.1` | Loopback-only by default; set to `0.0.0.0` to expose on all interfaces |
@@ -132,7 +132,7 @@ All values use `${VAR:-default}` substitution in [`docker-compose.yml`](docker-c
 | `JUNIPER_CASCOR_LOG_FORMAT` | juniper-cascor | `text` |
 | `JUNIPER_CASCOR_SENTRY_DSN` | juniper-cascor | *(unset)* |
 | `JUNIPER_CASCOR_METRICS_ENABLED` | juniper-cascor | `false` |
-| `CANOPY_LOG_FORMAT` | juniper-canopy | `text` |
+| `JUNIPER_CANOPY_LOG_FORMAT` | juniper-canopy | `text` |
 | `CANOPY_SENTRY_DSN` | juniper-canopy | *(unset)* |
 | `CANOPY_METRICS_ENABLED` | juniper-canopy | `false` |
 
