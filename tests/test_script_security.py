@@ -35,6 +35,7 @@ SHELL_SCRIPTS = [
     "test_recurrence_snapshots.sh",
     "test_canopy_recurrence_smoke.sh",
     "test_container_logs.sh",
+    "test_k8s.sh",
 ]
 
 

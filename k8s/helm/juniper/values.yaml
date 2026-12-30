@@ -159,8 +159,11 @@ cascor:
       size: 10Gi
       storageClass: ""
       accessMode: ReadWriteOnce
+    # Off: juniper-cascor logs to stdout (12-factor) and `kubectl logs` reads it. On: the
+    # service runs in custom mode and also writes juniper_cascor.<pid>.log to this volume,
+    # which takes a single replica.
     logs:
-      enabled: true
+      enabled: false
       size: 2Gi
       storageClass: ""
       accessMode: ReadWriteOnce
@@ -241,6 +244,11 @@ canopy:
     JUNIPER_CANOPY_RATE_LIMIT_ENABLED: "true"
     JUNIPER_CANOPY_RATE_LIMIT_REQUESTS_PER_MINUTE: "60"
     JUNIPER_CANOPY_LOG_FORMAT: "text"
+    # Days to keep security audit records: 30 in development, 90 in production (LR-90).
+    # juniper-canopy applies it to audit FILES, which only custom mode writes. Here the
+    # records go to stdout marked as audit, and the kubelet rotates them by size, so the
+    # cluster's log store must keep them this long.
+    JUNIPER_CANOPY_AUDIT_LOG_RETENTION_DAYS: "30"
     JUNIPER_CANOPY_SENTRY_DSN: ""
     JUNIPER_CANOPY_METRICS_ENABLED: "false"
 
@@ -306,6 +314,7 @@ worker:
     # JUNIPER_CASCOR_WORKER_* env-var name. Legacy ``CASCOR_HEARTBEAT_INTERVAL``
     # still works in worker <= 0.4.x (with DeprecationWarning).
     JUNIPER_CASCOR_WORKER_HEARTBEAT_INTERVAL: "10.0"
+    JUNIPER_CASCOR_WORKER_LOG_FORMAT: "text"
 
   autoscaling:
     enabled: true

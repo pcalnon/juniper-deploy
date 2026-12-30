@@ -239,6 +239,7 @@ Comment `@claude` (any case, as its own word) on an issue title or body, a new i
 ```bash
 bash scripts/test_k8s.sh --driver kind         # Auto-create kind cluster, test, teardown
 bash scripts/test_k8s.sh --driver minikube      # Use minikube instead
+bash scripts/test_k8s.sh --published            # Build nothing: run the image tags the chart pins
 bash scripts/test_k8s.sh --no-teardown          # Keep cluster for debugging
 ```
 

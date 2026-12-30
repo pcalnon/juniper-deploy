@@ -255,6 +255,16 @@ disk use and not the age of a record, canopy's `[audit]` records included. Only 
 volume (`juniper-cascor-logs`, `juniper-cascor-demo-logs`), so only they offer `custom`, which writes
 `juniper_cascor.<pid>.log` there. An existing container keeps its old driver until it is recreated.
 
+The Helm chart sets the same modes. `kubectl logs` reads the records, and the kubelet rotates them by size. A mode set in
+a service's `env` values wins, but `custom` without a logs volume fails the render. `cascor.persistence.logs.enabled=true`
+mounts a volume at `/app/logs` and puts juniper-cascor in `custom` mode; it takes one replica. The formats are `text`,
+and `json` in `values-production.yaml`.
+
+Security audit records are to be kept 30 days in development and 90 in production.
+`JUNIPER_CANOPY_AUDIT_LOG_RETENTION_DAYS` holds that number in the chart (`30`; `90` in `values-production.yaml`), but
+juniper-canopy applies it only to the audit files of `custom` mode. In 12-factor mode **the cluster's log store must keep
+them that long**; the chart installs none.
+
 ### Observability
 
 | Variable | Default | Purpose |
@@ -453,7 +463,7 @@ The Kubernetes Helm chart is located at `k8s/helm/juniper/`.
 | Secret | `<release>-juniper` | `secrets.create` |
 | PVC | `<release>-juniper-data-datasets` | `data.persistence.datasets.enabled` |
 | PVC | `<release>-juniper-cascor-snapshots` | `cascor.persistence.snapshots.enabled` — mounts `/app/cascor-snapshots`; **not** captured by the whole-tree offline backup, unlike the host/compose bind mount (accepted exception, see `values.yaml`) |
-| PVC | `<release>-juniper-cascor-logs` | `cascor.persistence.logs.enabled` |
+| PVC | `<release>-juniper-cascor-logs` | `cascor.persistence.logs.enabled` (default `false`) |
 | HPA | `<release>-juniper-worker` | `worker.autoscaling.enabled` |
 | NetworkPolicy | `<release>-juniper-deny-all` | `networkPolicies.enabled` |
 | NetworkPolicy | `<release>-juniper-data` | `networkPolicies.enabled` + `data.enabled` |
@@ -519,7 +529,7 @@ All file-based secrets are mounted at `/etc/juniper/secrets/` (read-only).
 | `scripts/test_recurrence_snapshots.sh [--timeout SECONDS] [--keep]` | Recurrence snapshot persistence smoke: save → restart → recreate → list → restore (8 steps) | 120s per health wait |
 | `scripts/test_canopy_recurrence_smoke.sh [--published] [--image SERVICE=REF] [--data-image REF] [--runner-image REF] [--timeout SECONDS] [--fit-timeout SECONDS] [--keep]` | W1.11 canopy → recurrence → juniper-data smoke: runs `tests/test_canopy_recurrence_equities_smoke.py` in the test-runner against an isolated, unpublished, renamed copy of the stack (5 steps) | 300s bring-up; 360s fit |
 | `scripts/test_container_logs.sh [--timeout SECONDS] [--keep]` | Container-log smoke: the five services start on a read-only root and `docker compose logs` returns their records | 300s bring-up |
-| `scripts/test_k8s.sh [--driver kind\|minikube] [--no-teardown]` | Kubernetes integration test (local cluster) | 300s |
+| `scripts/test_k8s.sh [--driver kind\|minikube] [--published] [--no-teardown]` | Kubernetes integration test (local cluster): health, and records in `kubectl logs` from a read-only root. `--published` runs the image tags the chart pins instead of building | 300s |
 
 ---
 
@@ -837,6 +847,7 @@ Relocated verbatim from `AGENTS.md` § Quick Reference → Key Files (2026-10-26
 | **CI/CD** | |
 | `.github/workflows/ci.yml` | GitHub Actions pipeline (pre-commit, compose validation, Docker integration) |
 | `.github/workflows/container-logs-smoke.yml` | Runs `scripts/test_container_logs.sh` when `docker-compose.yml`, the script or the workflow changes; not a required check |
+| `.github/workflows/k8s-smoke.yml` | Runs `scripts/test_k8s.sh --driver kind --published` when the chart, the script or the workflow changes; not a required check |
 | `.github/workflows/sequence-safety.yml` | Per-PR REQUIRED sequence-safety screens (symbol-loss + docs deletion-magnitude via `juniper-ci-tools`) |
 | `.github/workflows/main-verify.yml` | Post-merge bypass-proof sequence-safety net (screens-only; stable-title tracking issue) |
 | `.github/CODEOWNERS` | Code ownership rules |

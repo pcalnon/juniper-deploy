@@ -37,6 +37,12 @@ WARNING: auth.requireAuth=false. A service without an API key serves every
   route UNAUTHENTICATED. Do not expose this release outside the cluster.
 {{- end }}
 
+Logs go to each pod's stdout (kubectl logs), which the kubelet rotates by size.
+{{- if .Values.canopy.enabled }}
+  juniper-canopy's audit records are marked as audit. Keep them {{ .Values.canopy.env.JUNIPER_CANOPY_AUDIT_LOG_RETENTION_DAYS }} days in the
+  cluster's log store: this chart installs none.
+{{- end }}
+
 To check service health:
   kubectl exec deploy/{{ include "juniper.data.fullname" . }} -- \
     python -c "import urllib.request; print(urllib.request.urlopen('http://localhost:{{ .Values.data.service.port }}/v1/health').read().decode())"

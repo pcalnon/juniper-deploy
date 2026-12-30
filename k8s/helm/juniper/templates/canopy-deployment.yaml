@@ -63,10 +63,11 @@ spec:
               containerPort: {{ .Values.canopy.service.port }}
               protocol: TCP
           env:
-            {{- range $key, $value := .Values.canopy.env }}
+            {{- range $key, $value := omit (.Values.canopy.env | default dict) "JUNIPER_CANOPY_LOG_MODE" }}
             - name: {{ $key }}
               value: {{ $value | quote }}
             {{- end }}
+            {{- include "juniper.logModeEnv" (dict "env" .Values.canopy.env "name" "JUNIPER_CANOPY_LOG_MODE" "logsVolume" false) | nindent 12 }}
             - name: JUNIPER_CANOPY_JUNIPER_DATA_URL
               value: {{ include "juniper.data.serviceUrl" . | quote }}
             - name: JUNIPER_CANOPY_CASCOR_SERVICE_URL

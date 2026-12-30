@@ -32,6 +32,7 @@ cascor:
 canopy:
   env:
     JUNIPER_CANOPY_LOG_FORMAT: "json"
+    JUNIPER_CANOPY_AUDIT_LOG_RETENTION_DAYS: "90"
     JUNIPER_CANOPY_METRICS_ENABLED: "true"
   ingress:
     enabled: true
@@ -49,6 +50,8 @@ canopy:
 
 worker:
   replicaCount: 4
+  env:
+    JUNIPER_CASCOR_WORKER_LOG_FORMAT: "json"
   autoscaling:
     enabled: true
     minReplicas: 4

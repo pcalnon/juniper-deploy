@@ -55,10 +55,11 @@ spec:
             # config.py (juniper-config-tools >= 0.1.0).
             - name: JUNIPER_CASCOR_WORKER_SERVER_URL
               value: {{ include "juniper.cascor.wsUrl" . | quote }}
-            {{- range $key, $value := .Values.worker.env }}
+            {{- range $key, $value := omit (.Values.worker.env | default dict) "JUNIPER_CASCOR_WORKER_LOG_MODE" }}
             - name: {{ $key }}
               value: {{ $value | quote }}
             {{- end }}
+            {{- include "juniper.logModeEnv" (dict "env" .Values.worker.env "name" "JUNIPER_CASCOR_WORKER_LOG_MODE" "logsVolume" false) | nindent 12 }}
             - name: JUNIPER_CASCOR_WORKER_AUTH_TOKEN
               valueFrom:
                 secretKeyRef:

@@ -1,4 +1,7 @@
 {{- if and .Values.cascor.enabled .Values.cascor.persistence.logs.enabled }}
+{{- if gt (int .Values.cascor.replicaCount) 1 }}
+{{- fail "cascor.persistence.logs.enabled=true gives every juniper-cascor pod one volume, and log files are named by process id, which repeats from pod to pod: replicas would write the same file. Set cascor.replicaCount=1, or leave the volume off and read the pods' stdout." }}
+{{- end }}
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

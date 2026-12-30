@@ -229,7 +229,7 @@ helm install juniper k8s/helm/juniper/ -f k8s/helm/juniper/values-demo.yaml -f j
 | Deployments | 4 | data, cascor, canopy, worker |
 | Services | 3 | ClusterIP for data (:8100), cascor (:8200), canopy (:8050) |
 | Ingress | 1 | canopy (public) + optional cascor |
-| PVCs | 3 | datasets (5Gi), snapshots (10Gi), logs (2Gi) |
+| PVCs | 2 | datasets (5Gi), snapshots (10Gi); cascor logs (2Gi) with `cascor.persistence.logs.enabled=true` |
 | Secret | 1 | 7 keys, file-mounted at `/etc/juniper/secrets/` |
 | HPA | 1 | Worker auto-scaling (2-8 replicas, CPU-based) |
 | NetworkPolicies | 5 | Default deny + per-service allowlists |
@@ -324,6 +324,9 @@ helm uninstall juniper
 ```bash
 # Automated test with kind (builds images, installs chart, validates health)
 bash scripts/test_k8s.sh --driver kind
+
+# Build nothing: run the image tags the chart pins
+bash scripts/test_k8s.sh --driver kind --published
 
 # Keep cluster running after test for debugging
 bash scripts/test_k8s.sh --driver kind --no-teardown

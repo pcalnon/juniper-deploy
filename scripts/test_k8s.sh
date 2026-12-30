@@ -9,12 +9,15 @@
 #    Integration test harness for the Juniper Helm chart.
 #    Creates a local Kubernetes cluster (kind or minikube), builds
 #    container images, installs the chart, validates health endpoints,
-#    runs helm tests, and tears down.
+#    checks that every service logs to stdout from a read-only root
+#    (LR-C2 of juniper-ml's logging requirements), runs helm tests, and
+#    tears down.
 #
 # Usage:
 #    bash scripts/test_k8s.sh                 # Auto-detect kind or minikube
 #    bash scripts/test_k8s.sh --driver kind   # Force kind
 #    bash scripts/test_k8s.sh --driver minikube
+#    bash scripts/test_k8s.sh --published     # Build nothing: run the chart's pinned images
 #    bash scripts/test_k8s.sh --no-teardown   # Keep cluster after test
 #
 # Prerequisites:
@@ -36,6 +39,7 @@ RELEASE_NAME="${JUNIPER_K8S_TEST_RELEASE:-juniper}"
 TIMEOUT="${JUNIPER_K8S_TEST_TIMEOUT:-300}"  # seconds
 DRIVER=""
 TEARDOWN=true
+PUBLISHED=false
 
 # ── Argument parsing ──────────────────────────────────────────────
 while [[ $# -gt 0 ]]; do
@@ -48,8 +52,12 @@ while [[ $# -gt 0 ]]; do
             TEARDOWN=false
             shift
             ;;
+        --published)
+            PUBLISHED=true
+            shift
+            ;;
         -h|--help)
-            echo "Usage: $0 [--driver kind|minikube] [--no-teardown]"
+            echo "Usage: $0 [--driver kind|minikube] [--published] [--no-teardown]"
             exit 0
             ;;
         *)
@@ -158,40 +166,50 @@ kubectl cluster-info
 log_info "Cluster is ready."
 
 # ── Step: Build and load images ───────────────────────────────────
-step "Build container images"
+IMAGE_ARGS=()
+if [[ "$PUBLISHED" == "true" ]]; then
+    log_info "--published: the cluster pulls the images values.yaml pins."
+else
+    step "Build container images"
 
-PARENT_DIR="$(cd "$REPO_DIR/.." && pwd)"
+    PARENT_DIR="$(cd "$REPO_DIR/.." && pwd)"
 
-declare -A IMAGES=(
-    ["juniper-data"]="$PARENT_DIR/juniper-data"
-    ["juniper-cascor"]="$PARENT_DIR/juniper-cascor"
-    ["juniper-canopy"]="$PARENT_DIR/juniper-canopy"
-    ["juniper-cascor-worker"]="$PARENT_DIR/juniper-cascor-worker"
-)
+    declare -A IMAGES=(
+        ["juniper-data"]="$PARENT_DIR/juniper-data"
+        ["juniper-cascor"]="$PARENT_DIR/juniper-cascor"
+        ["juniper-canopy"]="$PARENT_DIR/juniper-canopy"
+        ["juniper-cascor-worker"]="$PARENT_DIR/juniper-cascor-worker"
+    )
 
-for image_name in "${!IMAGES[@]}"; do
-    build_context="${IMAGES[$image_name]}"
-    if [[ -f "$build_context/Dockerfile" ]]; then
-        log_info "Building $image_name from $build_context..."
-        docker build -t "$image_name:latest" "$build_context"
-    else
-        log_warn "Dockerfile not found for $image_name at $build_context, skipping."
-    fi
-done
-
-step "Load images into cluster"
-
-for image_name in "${!IMAGES[@]}"; do
-    if docker image inspect "$image_name:latest" &>/dev/null; then
-        if [[ "$DRIVER" == "kind" ]]; then
-            log_info "Loading $image_name into kind..."
-            kind load docker-image "$image_name:latest" --name "$CLUSTER_NAME"
-        elif [[ "$DRIVER" == "minikube" ]]; then
-            log_info "Loading $image_name into minikube..."
-            minikube image load "$image_name:latest" --profile "$CLUSTER_NAME"
+    for image_name in "${!IMAGES[@]}"; do
+        build_context="${IMAGES[$image_name]}"
+        if [[ -f "$build_context/Dockerfile" ]]; then
+            log_info "Building $image_name from $build_context..."
+            docker build -t "$image_name:latest" "$build_context"
+        else
+            log_warn "Dockerfile not found for $image_name at $build_context, skipping."
         fi
-    fi
-done
+    done
+
+    step "Load images into cluster"
+
+    for image_name in "${!IMAGES[@]}"; do
+        if docker image inspect "$image_name:latest" &>/dev/null; then
+            if [[ "$DRIVER" == "kind" ]]; then
+                log_info "Loading $image_name into kind..."
+                kind load docker-image "$image_name:latest" --name "$CLUSTER_NAME"
+            elif [[ "$DRIVER" == "minikube" ]]; then
+                log_info "Loading $image_name into minikube..."
+                minikube image load "$image_name:latest" --profile "$CLUSTER_NAME"
+            fi
+        fi
+    done
+
+    # The chart pins GHCR release tags, so point it at the images loaded above.
+    for svc in data cascor canopy worker; do
+        IMAGE_ARGS+=(--set "$svc.image.registry=" --set "$svc.image.tag=latest" --set "$svc.image.pullPolicy=Never")
+    done
+fi
 
 # ── Step: Helm dependency build ───────────────────────────────────
 step "Resolve Helm dependencies"
@@ -218,6 +236,16 @@ DATA_KEY="$(random_key)"
 CASCOR_KEY="$(random_key)"
 CANOPY_KEY="$(random_key)"
 
+# Redis is off: Docker Hub no longer serves the bitnami/redis tag the subchart pins, and
+# no check below needs it.
+#
+# The worker takes its HTTP probes: the default one execs `kill`, which its image does not have,
+# so the pod would never be ready.
+#
+# juniper-cascor and juniper-canopy refuse to bind 0.0.0.0 unless the operator attests what
+# protects the port (SEC-F22), and the chart attests nothing. This cluster is a throwaway that
+# publishes neither service outside itself (no Ingress, ClusterIP only), so the loopback
+# attestation holds here. Do not copy it to a cluster that others can reach.
 helm install "$RELEASE_NAME" "$CHART_DIR" \
     --namespace "$NAMESPACE" \
     --set secrets.data.juniper_data_api_keys="$DATA_KEY" \
@@ -227,15 +255,23 @@ helm install "$RELEASE_NAME" "$CHART_DIR" \
     --set secrets.data.canopy_api_key="$CANOPY_KEY" \
     --set worker.autoscaling.enabled=false \
     --set worker.replicaCount=1 \
+    --set worker.healthcheck.enabled=true \
     --set networkPolicies.enabled=false \
-    --set data.image.pullPolicy=Never \
-    --set cascor.image.pullPolicy=Never \
-    --set canopy.image.pullPolicy=Never \
-    --set worker.image.pullPolicy=Never \
+    --set redis.enabled=false \
+    --set canopy.ingress.enabled=false \
+    --set-string cascor.env.JUNIPER_CASCOR_LOOPBACK_PUBLISH_ATTESTED=true \
+    --set-string canopy.env.JUNIPER_CANOPY_LOOPBACK_PUBLISH_ATTESTED=true \
+    "${IMAGE_ARGS[@]}" \
     --wait \
     --timeout "${TIMEOUT}s"
 
 log_info "Helm install completed."
+
+# The chart shortens "<release>-juniper" to the release name when that already contains "juniper".
+deployment_of() {
+    kubectl get deployment -n "$NAMESPACE" -o name \
+        -l "app.kubernetes.io/instance=${RELEASE_NAME},app.kubernetes.io/component=$1"
+}
 
 # ── Step: Wait for pods ──────────────────────────────────────────
 step "Wait for all pods to be ready"
@@ -256,11 +292,11 @@ FAILED=0
 
 for svc_info in "data:8100:/v1/health" "cascor:8200:/v1/health" "canopy:8050:/v1/health"; do
     IFS=':' read -r svc port path <<< "$svc_info"
-    full_svc="${RELEASE_NAME}-juniper-${svc}"
+    full_svc="$(deployment_of "$svc")"
 
     log_info "Checking $full_svc ($path)..."
 
-    response=$(kubectl exec deploy/"$full_svc" -n "$NAMESPACE" -- \
+    response=$(kubectl exec "$full_svc" -n "$NAMESPACE" -- \
         python -c "
 import urllib.request, json, sys
 try:
@@ -288,6 +324,35 @@ fi
 
 log_info "All health checks passed."
 
+# ── Step: Logs ───────────────────────────────────────────────────
+step "Check that every service logs to stdout from a read-only root"
+
+for svc in data cascor canopy worker; do
+    deploy="$(deployment_of "$svc")"
+    # The init containers carry the same context; the service is containers[0].
+    read_only=$(kubectl get "$deploy" -n "$NAMESPACE" -o jsonpath='{.spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem}')
+    logs=$(kubectl logs "$deploy" -n "$NAMESPACE" --tail=-1 2>&1)
+    records=$(grep -cE '[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z' <<< "$logs" || true)
+    if [[ "$read_only" != "true" ]]; then
+        log_error "$svc: readOnlyRootFilesystem is '${read_only}', expected true"
+        FAILED=$((FAILED + 1))
+    elif [[ "$records" -eq 0 ]]; then
+        log_error "$svc: kubectl logs returns no record with an ISO 8601 UTC timestamp:"
+        head -n 10 <<< "$logs"
+        FAILED=$((FAILED + 1))
+    elif grep -iE 'read-only file system|errno 30|permission denied' <<< "$logs"; then
+        log_error "$svc: a write failed (above)"
+        FAILED=$((FAILED + 1))
+    else
+        log_info "$svc: read-only root, $records records in kubectl logs, no failed write"
+    fi
+done
+
+if [[ $FAILED -gt 0 ]]; then
+    log_error "$FAILED log check(s) failed."
+    exit 1
+fi
+
 # ── Step: Helm test ──────────────────────────────────────────────
 step "Run Helm tests"
 
@@ -299,7 +364,7 @@ step "Verify resource counts"
 
 expected_deployments=4  # data, cascor, canopy, worker
 expected_services=3     # data, cascor, canopy (+ redis if enabled)
-expected_pvcs=3         # data-datasets, cascor-snapshots, cascor-logs
+expected_pvcs=2         # data-datasets, cascor-snapshots (cascor-logs is opt-in)
 
 actual_deployments=$(kubectl get deployments -n "$NAMESPACE" -l "app.kubernetes.io/part-of=juniper" --no-headers 2>/dev/null | wc -l)
 actual_services=$(kubectl get services -n "$NAMESPACE" -l "app.kubernetes.io/part-of=juniper" --no-headers 2>/dev/null | wc -l)
@@ -311,6 +376,11 @@ log_info "PVCs:        $actual_pvcs (expected: $expected_pvcs)"
 
 if [[ "$actual_deployments" -lt "$expected_deployments" ]]; then
     log_error "Expected at least $expected_deployments deployments, got $actual_deployments"
+    exit 1
+fi
+
+if [[ "$actual_pvcs" -ne "$expected_pvcs" ]]; then
+    log_error "Expected $expected_pvcs PVCs, got $actual_pvcs"
     exit 1
 fi
 
