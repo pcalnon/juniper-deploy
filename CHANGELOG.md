@@ -224,6 +224,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
     a read-only root and reads their records from `docker compose logs`. `container-logs-smoke.yml` runs it when the
     compose file changes; it is not a required check.
 
+- **`juniper-cascor` is pinned to `0.17.2` and `juniper-data` to `0.19.1`, the security patches for SEC-F35**, in
+  `docker-compose.yml` and `k8s/helm/juniper/values.yaml`. The pins were `0.17.1` and `0.19.0`. The Overtoad asked for both
+  releases on 2026-12-30. Both images are on GHCR; on that day both PyPI uploads still waited at their `pypi` gates.
+  - **`GET /v1/health/live` no longer returns an exception's text** in its 503 body, on either service. The route answers
+    without authentication.
+  - **A line break in a logged string no longer starts a second record** on either service's 12-factor text console.
+    Ten line breaks logged through cascor's `configure_logging` forged ten records on the 0.17.1 image and none on 0.17.2;
+    data's 0.19.1 image, which runs `juniper-logging` 0.2.1, forged none. cascor's own `+[...]` engine lines are not covered.
+  - No setting, port or volume changes.
+  - **The images, verified on GHCR 2026-12-30**: each tag resolves to an index with linux/amd64 and linux/arm64, and
+    `org.opencontainers.image.revision` is the release's commit. cascor `sha256:f174021a…` (`0a164ac6`), data
+    `sha256:a69971de…` (`6063b435`). `scripts/test_container_logs.sh` passes on both.
+
 - **The images of the logging plan's phase 3 are pinned: `juniper-canopy` `0.12.0`, `juniper-data` `0.19.0`,
   `juniper-recurrence` `0.11.0`, `juniper-cascor` `0.17.1` and `juniper-cascor-worker` `0.10.0`**, in
   `docker-compose.yml` and, for all but recurrence, which Helm does not deploy, `k8s/helm/juniper/values.yaml`. The pins
