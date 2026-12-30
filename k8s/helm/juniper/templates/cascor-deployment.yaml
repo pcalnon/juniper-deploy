@@ -51,10 +51,11 @@ spec:
               containerPort: {{ .Values.cascor.service.port }}
               protocol: TCP
           env:
-            {{- range $key, $value := .Values.cascor.env }}
+            {{- range $key, $value := omit (.Values.cascor.env | default dict) "JUNIPER_CASCOR_LOG_MODE" }}
             - name: {{ $key }}
               value: {{ $value | quote }}
             {{- end }}
+            {{- include "juniper.logModeEnv" (dict "env" .Values.cascor.env "name" "JUNIPER_CASCOR_LOG_MODE" "logsVolume" .Values.cascor.persistence.logs.enabled) | nindent 12 }}
             - name: JUNIPER_DATA_URL
               value: {{ include "juniper.data.serviceUrl" . | quote }}
             {{- if not (hasKey (.Values.cascor.env | default dict) "JUNIPER_CASCOR_REQUIRE_AUTH") }}

@@ -186,6 +186,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **The Helm chart names every service's log mode, and juniper-cascor's logs volume is off by default** (PR 4.2 of
+  juniper-ml's `notes/JUNIPER_2026-12-26_JUNIPER-ECOSYSTEM_LOGGING-IMPLEMENTATION-PLAN.md`; LR-04, LR-90, LR-C2).
+  - **UPGRADE: `helm upgrade` deletes the `<release>-juniper-cascor-logs` claim**, and with most storage classes the
+    volume. juniper-cascor 0.17 has written nothing there, because it picks 12-factor mode in a container; an older
+    release's files are lost unless you copy them first. `cascor.persistence.logs.enabled=true` keeps the claim, and
+    now also puts juniper-cascor in `custom` mode so that it writes there.
+  - **Mode.** `JUNIPER_<APP>_LOG_MODE` is `12factor`, or `custom` for juniper-cascor with its logs volume. `custom`
+    without a volume fails the render, and so do two or more juniper-cascor replicas with the logs volume.
+  - **Production values** set the worker's format to `json`, as the other services' already was.
+  - **Audit retention.** `JUNIPER_CANOPY_AUDIT_LOG_RETENTION_DAYS` is `30`, and `90` in production. juniper-canopy
+    applies it only to `custom` mode's files; here the cluster's log store must keep the records that long.
+  - **Checks.** `tests/test_helm_logging.py`, and a step in `scripts/test_k8s.sh` that reads every service's records from
+    `kubectl logs`. `k8s-smoke.yml` runs the script on kind when the chart changes; it is not a required check.
+  - `scripts/test_k8s.sh` gains `--published`, and its default run now installs the images it builds: it loaded `latest`
+    while the chart asked for the pinned release tags. It installs without Redis, whose pinned `bitnami/redis` tag is no
+    longer on Docker Hub, with the worker's HTTP probes, because the default probe needs a `kill` binary the worker image
+    lacks, and with the SEC-F22 loopback attestation, which the chart does not make. A default install still meets all
+    three. The script also looks its Deployments up by label: it asked for `juniper-juniper-data`, which the chart names
+    `juniper-data`.
+
 - **Every compose service rotates its container log and names its log mode** (PR 4.1 of juniper-ml's
   `notes/JUNIPER_2026-12-26_JUNIPER-ECOSYSTEM_LOGGING-IMPLEMENTATION-PLAN.md`; LR-04, LR-34, LR-C1).
   - **Rotation.** Each service sets `logging:` to Docker's `local` driver with 5 files of 10 MB. Docker's default driver

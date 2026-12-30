@@ -171,3 +171,21 @@ services' own startup check is the only guard.
 {{- end }}
 {{- end }}
 {{- end }}
+
+{{/* ── Logging mode ──────────────────────────────────────────────────── */}}
+
+{{/*
+The JUNIPER_<APP>_LOG_MODE entry of a container's env: 12factor (records go to stdout,
+where the container runtime keeps them) unless the Deployment mounts a logs volume.
+A mode set in the service's own `env` values wins, except `custom` without a volume:
+the root filesystem is read-only, so that service could not write its file.
+Usage: include "juniper.logModeEnv" (dict "env" .Values.data.env "name" "JUNIPER_DATA_LOG_MODE" "logsVolume" false)
+*/}}
+{{- define "juniper.logModeEnv" -}}
+{{- $mode := get (.env | default dict) .name | default (ternary "custom" "12factor" .logsVolume) -}}
+{{- if and (eq (lower (toString $mode)) "custom") (not .logsVolume) -}}
+{{- fail (printf "%s=custom writes a log file, and this Deployment mounts no logs volume. Leave it unset for 12factor. Only juniper-cascor has a volume to enable (cascor.persistence.logs.enabled=true)." .name) -}}
+{{- end -}}
+- name: {{ .name }}
+  value: {{ $mode | quote }}
+{{- end }}

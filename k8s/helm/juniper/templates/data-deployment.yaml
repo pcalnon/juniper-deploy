@@ -42,10 +42,11 @@ spec:
               containerPort: {{ .Values.data.service.port }}
               protocol: TCP
           env:
-            {{- range $key, $value := .Values.data.env }}
+            {{- range $key, $value := omit (.Values.data.env | default dict) "JUNIPER_DATA_LOG_MODE" }}
             - name: {{ $key }}
               value: {{ $value | quote }}
             {{- end }}
+            {{- include "juniper.logModeEnv" (dict "env" .Values.data.env "name" "JUNIPER_DATA_LOG_MODE" "logsVolume" false) | nindent 12 }}
             {{- if not (hasKey (.Values.data.env | default dict) "JUNIPER_DATA_REQUIRE_AUTH") }}
             # Fail closed: without a key the service refuses to start (values: auth.requireAuth).
             - name: JUNIPER_DATA_REQUIRE_AUTH
