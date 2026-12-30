@@ -27,6 +27,16 @@ To access the dashboard locally:
   Then open http://localhost:8050
 {{- end }}
 
+{{- if .Values.auth.requireAuth }}
+
+Authentication: every service requires an API key (auth.requireAuth=true).
+  Send it in the X-API-Key header. Health endpoints stay open.
+{{- else }}
+
+WARNING: auth.requireAuth=false. A service without an API key serves every
+  route UNAUTHENTICATED. Do not expose this release outside the cluster.
+{{- end }}
+
 To check service health:
   kubectl exec deploy/{{ include "juniper.data.fullname" . }} -- \
     python -c "import urllib.request; print(urllib.request.urlopen('http://localhost:{{ .Values.data.service.port }}/v1/health').read().decode())"

@@ -355,6 +355,25 @@ worker:
   podAnnotations: {}
 
 # =============================================================================
+# Authentication posture
+# =============================================================================
+auth:
+  # requireAuth: true  -- each service is started with JUNIPER_<SVC>_REQUIRE_AUTH=true,
+  #   so it refuses to start without an API key. With secrets.create=true the chart
+  #   also refuses to render while a server key below is empty, naming the key.
+  # requireAuth: false -- a service with no key serves every route UNAUTHENTICATED.
+  #   Set it only for a throwaway cluster that nothing else can reach.
+  #
+  # Until chart 2.0.0 the chart set no REQUIRE_AUTH flag, and secrets.data defaults
+  # every key to "", so a default install ran every service open (audit finding
+  # SEC-F23). docker-compose.yml has defaulted the same flags to true since the
+  # fail-open fix; this is the chart's half of that fix.
+  #
+  # A service's own env map wins: data.env.JUNIPER_DATA_REQUIRE_AUTH (and the
+  # cascor and canopy equivalents) replaces the value set from here.
+  requireAuth: true
+
+# =============================================================================
 # Secrets
 # =============================================================================
 secrets:
@@ -362,6 +381,15 @@ secrets:
   # create: false — provide existingSecret name (e.g., from Vault / Sealed Secrets)
   create: true
   existingSecret: ""
+  # With auth.requireAuth=true (the default) and create=true, the render fails while
+  # one of these is empty:
+  #   juniper_data_api_keys    keys juniper-data accepts
+  #   juniper_data_api_key     key cascor and canopy send to juniper-data; one of the above
+  #   juniper_cascor_api_keys  keys juniper-cascor accepts; canopy sends this value too
+  #   cascor_auth_token        key the workers send to cascor; one of the above (worker.enabled)
+  #   canopy_api_key           key juniper-canopy accepts
+  # Keep real keys out of this file: pass a values file that is not in git, or
+  # --set-file, or use existingSecret.
   data:
     juniper_data_api_keys: ""
     juniper_cascor_api_keys: ""

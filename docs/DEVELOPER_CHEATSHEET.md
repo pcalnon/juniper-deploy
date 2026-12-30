@@ -224,13 +224,15 @@ Comment `@claude` (any case, as its own word) on an issue title or body, a new i
 |---------|-------------|
 | `helm dependency build k8s/helm/juniper/` | Download subchart dependencies |
 | `helm lint k8s/helm/juniper/` | Lint the chart |
-| `helm template test k8s/helm/juniper/` | Render templates locally (no cluster) |
-| `helm install juniper k8s/helm/juniper/` | Install to current cluster |
-| `helm install juniper k8s/helm/juniper/ -f k8s/helm/juniper/values-production.yaml` | Install with production values |
-| `helm install juniper k8s/helm/juniper/ -f k8s/helm/juniper/values-demo.yaml` | Install demo mode |
-| `helm upgrade juniper k8s/helm/juniper/` | Upgrade existing release |
+| `helm template test k8s/helm/juniper/ -f juniper-keys.yaml` | Render templates locally (no cluster) |
+| `helm install juniper k8s/helm/juniper/ -f juniper-keys.yaml` | Install to current cluster |
+| `helm install juniper k8s/helm/juniper/ -f k8s/helm/juniper/values-production.yaml -f juniper-keys.yaml` | Install with production values |
+| `helm install juniper k8s/helm/juniper/ -f k8s/helm/juniper/values-demo.yaml -f juniper-keys.yaml` | Install demo mode |
+| `helm upgrade juniper k8s/helm/juniper/ -f juniper-keys.yaml` | Upgrade existing release |
 | `helm test juniper` | Run connectivity tests |
 | `helm uninstall juniper` | Remove release |
+
+`juniper-keys.yaml` holds the API keys the chart requires since 2.0.0 (`auth.requireAuth`); `docs/USER_MANUAL.md`, "Kubernetes Deployment", shows the file.
 
 ### Integration Test (Local Cluster)
 

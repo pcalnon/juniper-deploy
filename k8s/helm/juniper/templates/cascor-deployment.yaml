@@ -57,6 +57,11 @@ spec:
             {{- end }}
             - name: JUNIPER_DATA_URL
               value: {{ include "juniper.data.serviceUrl" . | quote }}
+            {{- if not (hasKey (.Values.cascor.env | default dict) "JUNIPER_CASCOR_REQUIRE_AUTH") }}
+            # Fail closed: without a key the service refuses to start (values: auth.requireAuth).
+            - name: JUNIPER_CASCOR_REQUIRE_AUTH
+              value: {{ .Values.auth.requireAuth | quote }}
+            {{- end }}
             - name: JUNIPER_CASCOR_API_KEYS_FILE
               value: "/etc/juniper/secrets/juniper_cascor_api_keys"
             - name: JUNIPER_DATA_API_KEY_FILE

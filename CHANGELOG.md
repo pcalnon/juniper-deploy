@@ -1066,6 +1066,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Security
 
+- **BREAKING: the Helm chart requires authentication by default (chart 2.0.0; audit finding SEC-F23).**
+  Until now the chart set no `JUNIPER_<SVC>_REQUIRE_AUTH` flag and defaulted every key in `secrets.data`
+  to `""`, so `helm install` with the chart's defaults ran juniper-data, juniper-cascor and juniper-canopy
+  with every route unauthenticated, canopy behind an Ingress that is enabled by default. `docker-compose.yml`
+  has defaulted the same three flags to `true` since the fail-open fix; this is the chart's half.
+  - New value `auth.requireAuth` (default `true`) sets `JUNIPER_DATA_REQUIRE_AUTH`,
+    `JUNIPER_CASCOR_REQUIRE_AUTH` and `JUNIPER_CANOPY_REQUIRE_AUTH` on the three Deployments. An entry of
+    the same name in a service's `env` map replaces it.
+  - With `secrets.create=true` the chart refuses to render while a key the enabled services need is empty,
+    and the error names the key: `juniper_data_api_keys`, `juniper_cascor_api_keys`, `canopy_api_key`,
+    `juniper_data_api_key` (what cascor and canopy send to juniper-data) and, with workers enabled,
+    `cascor_auth_token`. It checks that each is set, not that the client keys are among the server keys.
+    With `secrets.existingSecret` the chart cannot read the keys and does not judge them.
+  - **An install or upgrade with the default values now fails** until the keys are supplied (a values file
+    kept out of git, `--set-file`, or `existingSecret`). `--set auth.requireAuth=false` restores the old,
+    open behavior and has to be asked for. `values-demo.yaml` and `values-production.yaml` set no keys, so
+    both need them as well.
+  - juniper-canopy gets `JUNIPER_CANOPY_JUNIPER_DATA_API_KEY_FILE`, pointing at `juniper_data_api_key`. The
+    chart gave canopy no key for its juniper-data calls, so they were refused whenever juniper-data had one.
+  - `scripts/test_k8s.sh` generates the keys per run. `NOTES.txt` states the posture after an install.
+  - Tests: `tests/test_helm_require_auth.py` (new); `tests/test_helm_chart_probes.py` and
+    `tests/test_helm_networkpolicy_data_egress.py` pass placeholder keys from `tests/constants.py`.
+  - Docs: `docs/USER_MANUAL.md`, `docs/QUICK_START.md`, `docs/DEVELOPER_CHEATSHEET.md`.
+
 - **The `Gitleaks` job loaded zero rules and could not fail; it now loads gitleaks' built-in
   ruleset.** `.gitleaks.toml` held an `[allowlist]` and no `[extend]` table, and a gitleaks v8
   config without `[extend] useDefault = true` loads only its own `[[rules]]`, of which it had none.

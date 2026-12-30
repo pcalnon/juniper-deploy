@@ -63,3 +63,10 @@ RECURRENCE_SMOKE_POLL_INTERVAL = 3
 # HTTP timeout for canopy's control calls. Selecting a model re-creates canopy's backend and
 # shuts the old one down, which can take longer than DEFAULT_TIMEOUT.
 CONTROL_TIMEOUT = 60
+
+# ─── Helm chart renders ───
+# The chart refuses to render with its default values: auth.requireAuth is true and every key
+# in secrets.data is empty (tests/test_helm_require_auth.py). A test that renders the chart to
+# look at something else passes these. The values are placeholders, not credentials.
+HELM_AUTH_SECRET_KEYS = ("juniper_data_api_keys", "juniper_cascor_api_keys", "canopy_api_key", "juniper_data_api_key", "cascor_auth_token")
+HELM_AUTH_SET_VALUES = tuple(f"secrets.data.{key}=render-test-placeholder" for key in HELM_AUTH_SECRET_KEYS)

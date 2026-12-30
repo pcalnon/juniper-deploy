@@ -137,3 +137,37 @@ Usage: include "juniper.image" (dict "image" .Values.data.image "global" .Values
 {{- printf "%s:%s" .image.repository (.image.tag | default "latest") }}
 {{- end }}
 {{- end }}
+
+{{/* ── Authentication posture ────────────────────────────────────────── */}}
+
+{{/*
+Fails the render when auth.requireAuth is true and the chart-created Secret would
+carry an empty key that the enabled services need. Three are server keys: a service
+started with JUNIPER_<SVC>_REQUIRE_AUTH=true and no key refuses to start, so the
+install could only crash-loop. Two are the keys the services present to each other:
+without them the pods start and every call to the next service is refused, which
+no probe reports. Failing here names the key instead.
+
+It checks that a key is set, not that the keys agree: juniper_data_api_key must be
+one of juniper_data_api_keys, and cascor_auth_token one of juniper_cascor_api_keys.
+
+With secrets.create=false the keys live in a Secret the chart cannot read, and the
+services' own startup check is the only guard.
+*/}}
+{{- define "juniper.validateAuth" -}}
+{{- if and .Values.auth.requireAuth .Values.secrets.create }}
+{{- $data := .Values.secrets.data | default dict }}
+{{- $needed := list }}
+{{- if .Values.data.enabled }}{{- $needed = append $needed (list "juniper_data_api_keys" "juniper-data would refuse to start") }}{{- end }}
+{{- if .Values.cascor.enabled }}{{- $needed = append $needed (list "juniper_cascor_api_keys" "juniper-cascor would refuse to start") }}{{- end }}
+{{- if .Values.canopy.enabled }}{{- $needed = append $needed (list "canopy_api_key" "juniper-canopy would refuse to start") }}{{- end }}
+{{- if and .Values.data.enabled (or .Values.cascor.enabled .Values.canopy.enabled) }}{{- $needed = append $needed (list "juniper_data_api_key" "juniper-data would refuse every request from juniper-cascor and juniper-canopy (set it to one of the keys in juniper_data_api_keys)") }}{{- end }}
+{{- if and .Values.cascor.enabled .Values.worker.enabled }}{{- $needed = append $needed (list "cascor_auth_token" "juniper-cascor would refuse every worker connection (set it to one of the keys in juniper_cascor_api_keys)") }}{{- end }}
+{{- range $needed }}
+{{- $key := index . 0 }}
+{{- if not (trim (toString (get $data $key | default ""))) }}
+{{- fail (printf "auth.requireAuth is true but secrets.data.%s is empty, so %s. Set the key (--set-file secrets.data.%s=<file>, or a values file), or keep the keys in your own Secret (--set secrets.create=false --set secrets.existingSecret=<name>), or set auth.requireAuth=false to run WITHOUT authentication." $key (index . 1) $key) }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
