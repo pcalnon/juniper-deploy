@@ -140,6 +140,7 @@ Populate these files with real values:
 - `secrets/juniper_data_api_keys.txt`
 - `secrets/juniper_cascor_api_keys.txt`
 - `secrets/canopy_api_key.txt`
+- `secrets/redis_password.txt`
 - `secrets/grafana_admin_password.txt`
 
 Compose mounts these as `/run/secrets/*` and passes them via `*_FILE` variables (for example, `JUNIPER_DATA_API_KEYS_FILE` and `GF_SECURITY_ADMIN_PASSWORD__FILE`). The regular `.env` values are still available.

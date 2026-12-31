@@ -804,6 +804,8 @@ services:
       # notes/poc/POC_REMEDIATION_PLAN_2026-05-27.md §6.
       JUNIPER_CANOPY_METRICS_TRUSTED_IPS: "${JUNIPER_CANOPY_METRICS_TRUSTED_IPS:-[\"127.0.0.1\",\"::1\"]}"
       REDIS_URL: "redis://redis:6379/0"
+      # The one password Redis asks for. An empty file means Redis has none.
+      REDIS_PASSWORD_FILE: /run/secrets/redis_password
       # F-CANOPY-007 in the containerized topology. canopy CREATES snapshots by proxying to
       # cascor, but LISTS and resolves them by reading a LOCAL directory -- defaulting to
       # "./snapshots" relative to its own CWD (src/main.py:1713-1725). Nothing was ever mounted
@@ -821,6 +823,7 @@ services:
       - juniper_cascor_api_keys
       - juniper_data_api_keys
       - juniper_recurrence_api_keys
+      - redis_password
     depends_on:
       juniper-data:
         condition: service_healthy
@@ -1143,10 +1146,29 @@ services:
     # (which already run as a non-root USER), the stock redis:7.4-alpine entrypoint
     # starts as root and drops to the redis user via `setpriv`, which needs
     # CAP_SETUID/CAP_SETGID -- incompatible with cap_drop:[ALL] (setresuid fails →
-    # exit 127 → crash loop). Run as the redis user (999:1000) up front so the
+    # exit 127 → crash loop). Run as a non-root user up front so the
     # entrypoint skips the privilege drop, keeping cap_drop:[ALL] + no-new-privileges
     # fully in force. See notes/JUNIPER_STACK_SECURITY_AUDIT_PLAN_2026-07-02.md §4.5.
-    user: "999:1000"  # redis:redis (uid 999, gid 1000) — start non-root, no setpriv drop
+    # uid 1000 is the user the Juniper images run as: prepare_secrets.bash writes the
+    # secret files with mode 0600, so the image's own redis user (999) cannot read them.
+    user: "1000:1000"
+    # Redis reads its password from its configuration only. Sending that on stdin keeps the
+    # password out of `docker inspect` and the process list. Nothing is written to disk, and
+    # `dir` leaves /data alone: it can hold a dump that uid 999 wrote and uid 1000 cannot read.
+    command:
+      - sh
+      - -ec
+      - |
+        password="$$(sed 's/[\\"]/\\&/g' /run/secrets/redis_password)"
+        exec redis-server - <<CONF
+        requirepass "$$password"
+        dir /tmp
+        save ""
+        maxmemory ${REDIS_MAX_MEMORY:-100mb}
+        maxmemory-policy volatile-ttl
+        CONF
+    secrets:
+      - redis_password
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -1154,7 +1176,7 @@ services:
     networks:
       - backend
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(cat /run/secrets/redis_password)\" redis-cli ping | grep -q PONG"]
       <<: *healthcheck-redis
     deploy:
       <<: *resources-tiny
@@ -1254,6 +1276,8 @@ secrets:
     file: "${CASCOR_SENTRY_DSN_FILE:-./secrets.example/cascor_sentry_dsn.txt}"
   canopy_api_key:
     file: "${CANOPY_API_KEY_FILE:-./secrets/canopy_api_key.txt}"
+  redis_password:
+    file: "${REDIS_PASSWORD_FILE:-./secrets/redis_password.txt}"
   cascor_auth_token:
     file: "${CASCOR_AUTH_TOKEN_FILE:-./secrets/cascor_auth_token.txt}"
   grafana_admin_password:
