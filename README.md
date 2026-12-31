@@ -31,6 +31,7 @@
 > - `secrets/canopy_api_key.txt`
 > - `secrets/cascor_auth_token.txt`
 > - `secrets/redis_password.txt` (`full` profile; empty means no password)
+> - `secrets/canopy_session_key.txt` (`full` profile; made by `make prepare-secrets`)
 > - `secrets/cascor_sentry_dsn.txt` (only if Sentry is enabled)
 > - `secrets/grafana_admin_password.txt` (only if running the
 >   `observability` profile)
@@ -171,6 +172,7 @@ These environment variables point containers to their mounted Docker secret file
 | `JUNIPER_CASCOR_API_KEY_FILE` | juniper-canopy | `/run/secrets/juniper_cascor_api_keys` |
 | `CASCOR_AUTH_TOKEN_FILE` | juniper-cascor-worker | `/run/secrets/cascor_auth_token` |
 | `REDIS_PASSWORD_FILE` | juniper-canopy | `/run/secrets/redis_password` |
+| `JUNIPER_CANOPY_SESSION_SECRET_KEY_FILE` | juniper-canopy | `/run/secrets/canopy_session_key` |
 | `GF_SECURITY_ADMIN_PASSWORD__FILE` | grafana | `/run/secrets/grafana_admin_password` |
 
 The Grafana admin password is **Docker-secret-only** — there is no environment-variable fallback. Set the password by writing it to `secrets/grafana_admin_password.txt` before starting the `observability` profile.

@@ -219,6 +219,7 @@ alertmanager (9093)
 | `CANOPY_API_KEY_FILE` | juniper-canopy | `canopy_api_key` | `/run/secrets/canopy_api_key` |
 | `JUNIPER_CASCOR_API_KEY_FILE` | juniper-canopy | `juniper_cascor_api_keys` | `/run/secrets/juniper_cascor_api_keys` |
 | `REDIS_PASSWORD_FILE` | juniper-canopy | `redis_password` | `/run/secrets/redis_password` |
+| `JUNIPER_CANOPY_SESSION_SECRET_KEY_FILE` | juniper-canopy | `canopy_session_key` | `/run/secrets/canopy_session_key` |
 | `GF_SECURITY_ADMIN_PASSWORD__FILE` | grafana | `grafana_admin_password` | `/run/secrets/grafana_admin_password` |
 
 Compose secret definitions reference local files in `secrets/`:
@@ -227,6 +228,7 @@ Compose secret definitions reference local files in `secrets/`:
 - `secrets/juniper_cascor_api_keys.txt`
 - `secrets/canopy_api_key.txt`
 - `secrets/redis_password.txt`
+- `secrets/canopy_session_key.txt` (made by `make prepare-secrets`)
 - `secrets/grafana_admin_password.txt`
 
 ### Rate Limiting
@@ -447,8 +449,8 @@ The Kubernetes Helm chart is located at `k8s/helm/juniper/`.
 |-------|-------|
 | Chart name | `juniper` |
 | API version | v2 |
-| App version | 4.0.0 |
-| Chart version | 4.0.0 |
+| App version | 4.1.0 |
+| Chart version | 4.1.0 |
 
 ### Kubernetes Resources
 
@@ -683,6 +685,7 @@ These environment variables point containers to their mounted Docker secret file
 | `JUNIPER_CASCOR_API_KEY_FILE` | juniper-canopy | `/run/secrets/juniper_cascor_api_keys` |
 | `CASCOR_AUTH_TOKEN_FILE` | juniper-cascor-worker | `/run/secrets/cascor_auth_token` |
 | `REDIS_PASSWORD_FILE` | juniper-canopy | `/run/secrets/redis_password` |
+| `JUNIPER_CANOPY_SESSION_SECRET_KEY_FILE` | juniper-canopy | `/run/secrets/canopy_session_key` |
 
 ### Snapshot Storage
 
@@ -788,6 +791,7 @@ juniper-deploy/
 │   ├── cascor_auth_token.txt
 │   ├── canopy_api_key.txt
 │   ├── redis_password.txt
+│   ├── canopy_session_key.txt
 │   └── grafana_admin_password.txt
 │
 ├── secrets.example/                # Secret file templates
@@ -974,6 +978,7 @@ API keys and the Grafana admin password are managed via Docker secrets (mounted 
 | `cascor_auth_token` | `secrets/cascor_auth_token.txt` | juniper-cascor-worker |
 | `canopy_api_key` | `secrets/canopy_api_key.txt` | juniper-canopy |
 | `redis_password` | `secrets/redis_password.txt` | redis, juniper-canopy |
+| `canopy_session_key` | `secrets/canopy_session_key.txt` | juniper-canopy |
 | `grafana_admin_password` | `secrets/grafana_admin_password.txt` | grafana |
 
 Run `make prepare-secrets` to create placeholder secret files. See `secrets.example/` for templates.

@@ -7,6 +7,11 @@ description: >-
   Deploys juniper-data, juniper-cascor, juniper-canopy, and
   juniper-cascor-worker with supporting infrastructure.
 type: application
+# 4.1.0 — juniper-canopy gets a fixed key for its session cookies, in the
+# Secret ``<canopy fullname>-session``, so sign-ins kept in Redis outlive a
+# restart. The chart makes it once; ``canopy.session.existingSecret`` replaces
+# it, which Argo CD needs. juniper-canopy 0.13.0 and earlier ignore it.
+#
 # 4.0.0 — BREAKING: the chart runs its own Redis, with TLS and a password.
 # It replaces the Bitnami subchart, whose image gets no security fixes and
 # whose NetworkPolicy admitted every pod. With ``redis.enabled`` (default
@@ -54,8 +59,8 @@ type: application
 # endpoint. Operators using upstream chart defaults must re-render;
 # operators with overridden values-*.yaml files are unaffected. See
 # juniper-ml notes/code-review/METRICS_MONITORING_R1.2_PROBE_DESIGN_2026-04-27.md.
-version: 4.0.0
-appVersion: "4.0.0"
+version: 4.1.0
+appVersion: "4.1.0"
 
 maintainers:
   - name: Paul Calnon

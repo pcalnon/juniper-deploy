@@ -163,6 +163,7 @@ Docker secret file variables in `docker-compose.yml`:
 | `CANOPY_API_KEY_FILE` | `/run/secrets/canopy_api_key` |
 | `JUNIPER_CASCOR_API_KEY_FILE` | `/run/secrets/juniper_cascor_api_keys` |
 | `REDIS_PASSWORD_FILE` | `/run/secrets/redis_password` |
+| `JUNIPER_CANOPY_SESSION_SECRET_KEY_FILE` | `/run/secrets/canopy_session_key` |
 | `GF_SECURITY_ADMIN_PASSWORD__FILE` | `/run/secrets/grafana_admin_password` |
 
 Copy `.env.example` to `.env` to override defaults. All values use `${VAR:-default}` substitution.

@@ -107,6 +107,8 @@ def test_sensitive_services_use_docker_secret_file_env_vars_and_mounts():
 
     _assert_mapping_line(canopy, "REDIS_PASSWORD_FILE", "/run/secrets/redis_password")
     _assert_list_item(canopy, "redis_password")
+    _assert_mapping_line(canopy, "JUNIPER_CANOPY_SESSION_SECRET_KEY_FILE", "/run/secrets/canopy_session_key")
+    _assert_list_item(canopy, "canopy_session_key")
     _assert_list_item(services["redis"], "redis_password")
 
     grafana = services["grafana"]

@@ -102,7 +102,7 @@ for dir in cascor-snapshots recurrence-snapshots; do
     chmod 0777 "${WORK_DIR}/${dir}"
 done
 # cascor's accept-list, canopy's key for it and the worker's token are one value, as shipped.
-for key in data cascor recurrence canopy redis; do
+for key in data cascor recurrence canopy redis session; do
     python3 -c 'import secrets; print(secrets.token_urlsafe(32))' > "${WORK_DIR}/${key}.key"
     chmod 0644 "${WORK_DIR}/${key}.key"
 done
@@ -114,6 +114,7 @@ CASCOR_AUTH_TOKEN_FILE=${WORK_DIR}/cascor.key
 JUNIPER_RECURRENCE_API_KEYS_SOURCE=${WORK_DIR}/recurrence.key
 CANOPY_API_KEY_FILE=${WORK_DIR}/canopy.key
 REDIS_PASSWORD_FILE=${WORK_DIR}/redis.key
+CANOPY_SESSION_KEY_FILE=${WORK_DIR}/session.key
 JUNIPER_CASCOR_SNAPSHOTS_HOST_DIR=${WORK_DIR}/cascor-snapshots
 JUNIPER_RECURRENCE_SNAPSHOTS_HOST_DIR=${WORK_DIR}/recurrence-snapshots
 WORKER_REPLICAS=1

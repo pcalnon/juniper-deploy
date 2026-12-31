@@ -245,6 +245,13 @@ canopy:
             pathType: Prefix
     tls: []
 
+  # The key that signs the dashboard's session cookies, mounted while redis.enabled is true, so
+  # that a sign-in outlives a restart of juniper-canopy.
+  session:
+    # Empty: the chart makes the key at install and keeps it on upgrades. Or name a Secret with a
+    # session_key; tools that render without the cluster, such as Argo CD, need that.
+    existingSecret: ""
+
   env:
     JUNIPER_CANOPY_SERVER__HOST: "0.0.0.0"
     JUNIPER_CANOPY_SERVER__PORT: "8050"
