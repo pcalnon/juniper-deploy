@@ -8,7 +8,7 @@
 # is decryptable on this host, each KEY=VALUE entry is written into the
 # corresponding ./secrets/<file>.txt mount source so docker-compose's bind
 # mounts (juniper_cascor_api_keys, cascor_auth_token, juniper_cascor_api_key,
-# canopy_api_key, juniper_data_api_keys, grafana_admin_password,
+# canopy_api_key, juniper_data_api_keys, redis_password, grafana_admin_password,
 # alertmanager_smtp_password) get the real values.
 #
 # When the bundle is missing or undecryptable on this host (e.g., first-time
@@ -55,6 +55,7 @@ declare -a MAPPINGS=(
     "JUNIPER_CASCOR_API_KEY juniper_cascor_api_key.txt"
     "CASCOR_AUTH_TOKEN cascor_auth_token.txt"
     "CANOPY_API_KEY canopy_api_key.txt"
+    "REDIS_PASSWORD redis_password.txt"
     "GRAFANA_ADMIN_PASSWORD grafana_admin_password.txt"
     "ALERTMANAGER_SMTP_PASSWORD alertmanager_smtp_password.txt"
 )

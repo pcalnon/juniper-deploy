@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Security
+
+- **The compose stack's Redis takes a password** (step 2 of juniper-ml's
+  `notes/JUNIPER_2026-12-31_JUNIPER-CANOPY_REDIS-CONNECTION-DESIGN.md`), from `secrets/redis_password.txt`; juniper-canopy gets the
+  same file. `scripts/prepare_secrets.bash` writes it from `REDIS_PASSWORD` in `.env.secrets.enc`. **Until that entry exists
+  the file is empty and Redis asks for no password, as before.** Run `make prepare-secrets` before a bare
+  `docker compose up`: the file has to exist.
+  - Redis runs as uid 1000, was 999, so that it can read the file. It stores nothing on disk.
+  - `REDIS_MAX_MEMORY` (default `100mb`) now works; the documents named it, and nothing read it.
+
 ### Added
 
 - **The Helm chart tells juniper-canopy the names its ingress serves**: `JUNIPER_CANOPY_ALLOWED_HOSTS`, a JSON list of

@@ -170,6 +170,9 @@ This PR adds `tests/test_compose_secret_mount_symmetry.py`, which asserts:
    that path).
 3. The comment block documents the symmetry design.
 
+Since 2026-12-31 the test covers a sixth secret, `redis_password`: redis checks it and
+juniper-canopy sends it, so both must mount the same file.
+
 A runtime integration test that asserts mount-byte-symmetry across canopy
 + cascor `/run/secrets/<name>` is deferred to a follow-up PR (it requires
 a running stack and adds CI complexity); the static guards in (1)/(2)

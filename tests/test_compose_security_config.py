@@ -105,6 +105,10 @@ def test_sensitive_services_use_docker_secret_file_env_vars_and_mounts():
     _assert_mapping_line(worker, "CASCOR_AUTH_TOKEN_FILE", "/run/secrets/cascor_auth_token")
     _assert_list_item(worker, "cascor_auth_token")
 
+    _assert_mapping_line(canopy, "REDIS_PASSWORD_FILE", "/run/secrets/redis_password")
+    _assert_list_item(canopy, "redis_password")
+    _assert_list_item(services["redis"], "redis_password")
+
     grafana = services["grafana"]
     _assert_mapping_line(grafana, "GF_SECURITY_ADMIN_PASSWORD__FILE", "/run/secrets/grafana_admin_password")
     _assert_list_item(grafana, "grafana_admin_password")
@@ -293,21 +297,25 @@ def test_hardened_services_forbid_privilege_escalation_and_drop_capabilities(): 
 
 
 def test_redis_runs_as_nonroot_user_for_cap_drop_compat():  # SEC-F15 follow-up
-    """redis must run as the non-root redis user (999:1000 / `redis`).
+    """redis must run as a non-root user that can read the password file (1000:1000).
 
     Unlike the first-party images (which already declare a non-root USER in their
     Dockerfiles), the stock redis:7.4-alpine entrypoint starts as root and drops
     to the redis user via `setpriv` -- which needs CAP_SETUID/CAP_SETGID and so
     fails under `cap_drop: [ALL]` (`setresuid: Operation not permitted` -> exit
     127 -> crash loop, which blocks every service gated on redis health). Running
-    as the redis user up front makes the entrypoint skip the privilege drop, so
+    as a non-root user up front makes the entrypoint skip the privilege drop, so
     the SEC-F15 hardening (cap_drop:[ALL] + no-new-privileges) stays in force AND
     the container starts. Regression guard for the SEC-F15 redis crash-loop fix.
+
+    The user was the image's own 999:1000 until Redis got a password.
+    prepare_secrets.bash writes the file with mode 0600, so only the uid that the
+    Juniper images run as, 1000, can read it.
     """
     compose_text = _read_text(COMPOSE_PATH)
     services = _extract_two_space_blocks(compose_text, "services")
     block = services["redis"]
-    assert re.search(r'^\s+user:\s*"?(?:999(?::1000)?|redis)"?', block, flags=re.MULTILINE), (
-        'redis must set `user: "999:1000"` (the redis user) so its entrypoint skips '
-        "the setpriv privilege drop that cap_drop:[ALL] would otherwise break (SEC-F15)."
+    assert re.search(r'^\s+user:\s*"?1000:1000"?', block, flags=re.MULTILINE), (
+        'redis must set `user: "1000:1000"` so its entrypoint skips the setpriv privilege drop '
+        "that cap_drop:[ALL] would otherwise break (SEC-F15), and so it can read its password."
     )

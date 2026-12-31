@@ -344,6 +344,7 @@ new_key() {
 new_key "${WORK_DIR}/juniper_data_api_keys.txt"
 new_key "${WORK_DIR}/juniper_recurrence_api_keys.txt"
 new_key "${WORK_DIR}/canopy_api_key.txt"
+new_key "${WORK_DIR}/redis_password.txt"
 # cascor's accept-list, the key canopy sends it and the worker token are one value in the
 # shipped secrets (scripts/prepare_secrets.bash), so the three files share one token here.
 new_key "${WORK_DIR}/juniper_cascor_api_keys.txt"
@@ -357,6 +358,7 @@ cp "${WORK_DIR}/juniper_cascor_api_keys.txt" "${WORK_DIR}/cascor_auth_token.txt"
     echo "JUNIPER_CASCOR_API_KEY_FILE=${WORK_DIR}/juniper_cascor_api_key.txt"
     echo "CASCOR_AUTH_TOKEN_FILE=${WORK_DIR}/cascor_auth_token.txt"
     echo "CANOPY_API_KEY_FILE=${WORK_DIR}/canopy_api_key.txt"
+    echo "REDIS_PASSWORD_FILE=${WORK_DIR}/redis_password.txt"
     echo "JUNIPER_CASCOR_SNAPSHOTS_HOST_DIR=${WORK_DIR}/cascor-snapshots"
     echo "JUNIPER_RECURRENCE_SNAPSHOTS_HOST_DIR=${WORK_DIR}/recurrence-snapshots"
 } > "$ENV_FILE"

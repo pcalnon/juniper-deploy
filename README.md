@@ -30,6 +30,7 @@
 > - `secrets/juniper_cascor_api_keys.txt` (and `juniper_cascor_api_key.txt`)
 > - `secrets/canopy_api_key.txt`
 > - `secrets/cascor_auth_token.txt`
+> - `secrets/redis_password.txt` (`full` profile; empty means no password)
 > - `secrets/cascor_sentry_dsn.txt` (only if Sentry is enabled)
 > - `secrets/grafana_admin_password.txt` (only if running the
 >   `observability` profile)
@@ -154,7 +155,7 @@ All values use `${VAR:-default}` substitution in [`docker-compose.yml`](docker-c
 | Variable | Service | Default | Notes |
 |----------|---------|---------|-------|
 | `REDIS_PORT` | redis | `6379` | No host binding — accessible only on the `backend` network |
-| `REDIS_MAX_MEMORY` | redis | `100mb` | |
+| `REDIS_MAX_MEMORY` | redis | `100mb` | When full, Redis drops what expires soonest |
 | `WORKER_REPLICAS` | juniper-cascor-worker | `2` | Number of worker replicas |
 
 ### Docker Secret File Variables
@@ -169,6 +170,7 @@ These environment variables point containers to their mounted Docker secret file
 | `CANOPY_API_KEY_FILE` | juniper-canopy | `/run/secrets/canopy_api_key` |
 | `JUNIPER_CASCOR_API_KEY_FILE` | juniper-canopy | `/run/secrets/juniper_cascor_api_keys` |
 | `CASCOR_AUTH_TOKEN_FILE` | juniper-cascor-worker | `/run/secrets/cascor_auth_token` |
+| `REDIS_PASSWORD_FILE` | juniper-canopy | `/run/secrets/redis_password` |
 | `GF_SECURITY_ADMIN_PASSWORD__FILE` | grafana | `/run/secrets/grafana_admin_password` |
 
 The Grafana admin password is **Docker-secret-only** — there is no environment-variable fallback. Set the password by writing it to `secrets/grafana_admin_password.txt` before starting the `observability` profile.

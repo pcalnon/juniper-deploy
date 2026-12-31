@@ -35,8 +35,8 @@ COMPOSE_PATH = REPO_ROOT / "docker-compose.yml"
 PREPARE_SECRETS_PATH = REPO_ROOT / "scripts" / "prepare_secrets.bash"
 
 
-# Five secrets whose default MUST point at ./secrets/<name>.txt for the
-# canopy ↔ cascor auth path to mount symmetrically.  Changing this list
+# Six secrets whose default MUST point at ./secrets/<name>.txt for the
+# canopy ↔ cascor and canopy ↔ redis auth paths to mount symmetrically.  Changing this list
 # is a deliberate policy choice that should accompany a rationale update
 # in notes/SECRET_MOUNT_SYMMETRY_2026-05-28.md.
 AUTH_PATH_SECRETS = {
@@ -45,6 +45,7 @@ AUTH_PATH_SECRETS = {
     "juniper_cascor_api_keys": "JUNIPER_CASCOR_API_KEYS_FILE",
     "canopy_api_key": "CANOPY_API_KEY_FILE",
     "cascor_auth_token": "CASCOR_AUTH_TOKEN_FILE",
+    "redis_password": "REDIS_PASSWORD_FILE",
 }
 
 

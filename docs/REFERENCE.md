@@ -218,6 +218,7 @@ alertmanager (9093)
 | `JUNIPER_DATA_API_KEY_FILE` | juniper-cascor | `juniper_data_api_keys` | `/run/secrets/juniper_data_api_keys` |
 | `CANOPY_API_KEY_FILE` | juniper-canopy | `canopy_api_key` | `/run/secrets/canopy_api_key` |
 | `JUNIPER_CASCOR_API_KEY_FILE` | juniper-canopy | `juniper_cascor_api_keys` | `/run/secrets/juniper_cascor_api_keys` |
+| `REDIS_PASSWORD_FILE` | juniper-canopy | `redis_password` | `/run/secrets/redis_password` |
 | `GF_SECURITY_ADMIN_PASSWORD__FILE` | grafana | `grafana_admin_password` | `/run/secrets/grafana_admin_password` |
 
 Compose secret definitions reference local files in `secrets/`:
@@ -225,6 +226,7 @@ Compose secret definitions reference local files in `secrets/`:
 - `secrets/juniper_data_api_keys.txt`
 - `secrets/juniper_cascor_api_keys.txt`
 - `secrets/canopy_api_key.txt`
+- `secrets/redis_password.txt`
 - `secrets/grafana_admin_password.txt`
 
 ### Rate Limiting
@@ -646,7 +648,7 @@ All values use `${VAR:-default}` substitution in `docker-compose.yml`. Copy `.en
 | Variable | Service | Default | Notes |
 |----------|---------|---------|-------|
 | `REDIS_PORT` | redis | `6379` | |
-| `REDIS_MAX_MEMORY` | redis | `100mb` | |
+| `REDIS_MAX_MEMORY` | redis | `100mb` | When full, Redis drops what expires soonest |
 | `WORKER_REPLICAS` | juniper-cascor-worker | `2` | Number of worker replicas in the deployment |
 
 ### Healthcheck Tuning
@@ -676,6 +678,7 @@ These environment variables point containers to their mounted Docker secret file
 | `CANOPY_API_KEY_FILE` | juniper-canopy | `/run/secrets/canopy_api_key` |
 | `JUNIPER_CASCOR_API_KEY_FILE` | juniper-canopy | `/run/secrets/juniper_cascor_api_keys` |
 | `CASCOR_AUTH_TOKEN_FILE` | juniper-cascor-worker | `/run/secrets/cascor_auth_token` |
+| `REDIS_PASSWORD_FILE` | juniper-canopy | `/run/secrets/redis_password` |
 
 ### Snapshot Storage
 
@@ -780,6 +783,7 @@ juniper-deploy/
 │   ├── juniper_cascor_api_keys.txt
 │   ├── cascor_auth_token.txt
 │   ├── canopy_api_key.txt
+│   ├── redis_password.txt
 │   └── grafana_admin_password.txt
 │
 ├── secrets.example/                # Secret file templates
@@ -787,6 +791,7 @@ juniper-deploy/
 │   ├── juniper_cascor_api_keys.txt
 │   ├── cascor_auth_token.txt
 │   ├── canopy_api_key.txt
+│   ├── redis_password.txt
 │   └── grafana_admin_password.txt
 │
 └── .github/
@@ -964,6 +969,7 @@ API keys and the Grafana admin password are managed via Docker secrets (mounted 
 | `juniper_cascor_api_keys` | `secrets/juniper_cascor_api_keys.txt` | juniper-cascor, juniper-canopy |
 | `cascor_auth_token` | `secrets/cascor_auth_token.txt` | juniper-cascor-worker |
 | `canopy_api_key` | `secrets/canopy_api_key.txt` | juniper-canopy |
+| `redis_password` | `secrets/redis_password.txt` | redis, juniper-canopy |
 | `grafana_admin_password` | `secrets/grafana_admin_password.txt` | grafana |
 
 Run `make prepare-secrets` to create placeholder secret files. See `secrets.example/` for templates.
