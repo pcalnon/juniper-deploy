@@ -225,11 +225,13 @@ helm install juniper k8s/helm/juniper/ -f k8s/helm/juniper/values-demo.yaml -f j
 
 ### Opening the Dashboard
 
-The dashboard is private since chart 3.0.0 (audit finding SEC-F22): its browser routes drive training without an API key, so the chart publishes it nowhere and its NetworkPolicy refuses other pods. Anyone with `kubectl` access to the namespace opens it with:
+The dashboard is private since chart 3.0.0 (audit finding SEC-F22): before juniper-canopy 0.13.0 its browser routes drove training without an API key, so the chart publishes it nowhere and its NetworkPolicy refuses other pods. Anyone with `kubectl` access to the namespace opens it with:
 
 ```bash
 kubectl port-forward svc/juniper-canopy 8050:8050   # then http://localhost:8050
 ```
+
+juniper-canopy then asks for a sign-in: enter the key you set as `secrets.data.canopy_api_key`.
 
 juniper-cascor and juniper-canopy refuse to start on `0.0.0.0` until something attests what protects the port. The chart sets `JUNIPER_<SVC>_LOOPBACK_PUBLISH_ATTESTED=true` for a service while all three hold:
 

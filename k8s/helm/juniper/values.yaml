@@ -220,7 +220,7 @@ canopy:
     registry: "ghcr.io/pcalnon"
     repository: juniper-canopy
     # DEPLOY-15: pinned; bump with juniper-canopy releases.
-    tag: "0.12.0"
+    tag: "0.14.0"
     pullPolicy: IfNotPresent
 
   service:
@@ -229,8 +229,9 @@ canopy:
 
   # Off since chart 3.0.0: the dashboard is private, and its users reach it with
   #   kubectl port-forward svc/juniper-canopy 8050:8050
-  # The dashboard's browser routes drive training without an API key (SEC-F22), so publish it only
-  # behind a proxy that signs users in. Enabling the ingress opens canopy's port to every pod, and
+  # Before juniper-canopy 0.13.0 the dashboard's browser routes drove training without an API key
+  # (SEC-F22). It now asks for the one shared key, so still publish it only behind a proxy that
+  # signs users in. Enabling the ingress opens canopy's port to every pod, and
   # juniper-canopy then refuses to start until you attest that proxy:
   #   canopy.env.JUNIPER_CANOPY_AUTH_PROXY_ATTESTED: "true"
   # The same holds for a service.type other than ClusterIP.

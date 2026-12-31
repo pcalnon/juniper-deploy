@@ -14,6 +14,7 @@
 #    outside the release cannot reach juniper-cascor, juniper-canopy or
 #    Redis while `kubectl port-forward` can open the dashboard (SEC-F22),
 #    checks that Redis takes only TLS and its password, from canopy's pod,
+#    checks that a dashboard sign-in outlives a restart of canopy,
 #    runs helm tests, and tears down.
 #
 # Usage:
@@ -426,6 +427,37 @@ for want in scheme=rediss password=ok no-password=refused plain=refused; do
         FAILED=$((FAILED + 1))
     fi
 done
+
+# A dashboard sign-in must outlive juniper-canopy: canopy itself has to use this Redis, and the session key has to be fixed.
+step "Check that a dashboard sign-in outlives a restart of juniper-canopy"
+
+canopy_url="http://127.0.0.1:18050"
+session_cookie=""
+forward_canopy() {
+    kubectl port-forward -n "$NAMESPACE" "service/$(service_of canopy)" 18050:8050 >/dev/null &
+    forward_pid=$!
+    curl -fsS --retry 20 --retry-connrefused --retry-delay 1 -o /dev/null "$canopy_url/v1/health/live"
+}
+session_status() { curl -s -o /dev/null -w '%{http_code}' -b "$session_cookie" "$canopy_url/api/csrf"; }
+
+forward_canopy || true
+redis_status=$(curl -s -H "X-API-Key: $CANOPY_KEY" "$canopy_url/api/v1/redis/status") || true
+unsigned=$(session_status) || true
+session_cookie=$(curl -s -o /dev/null -D - --data-urlencode "api_key=$CANOPY_KEY" "$canopy_url/login" | sed -n 's/^set-cookie: *\([^;]*\).*/\1/Ip') || true
+signed_in=$(session_status) || true
+kill "$forward_pid" 2>/dev/null || true
+kubectl rollout restart -n "$NAMESPACE" "$(deployment_of canopy)" >/dev/null
+kubectl rollout status -n "$NAMESPACE" "$(deployment_of canopy)" --timeout="${TIMEOUT}s" >/dev/null
+forward_canopy || true
+restarted=$(session_status) || true
+kill "$forward_pid" 2>/dev/null || true
+
+if grep -qE '"status": ?"UP"' <<< "$redis_status" && [[ "$unsigned $signed_in $restarted" == "401 200 200" ]]; then
+    log_info "canopy reports Redis UP, and a sign-in outlives its restart"
+else
+    log_error "expected Redis UP and 401 200 200 (no sign-in, signed in, after a restart), got: $redis_status and $unsigned $signed_in $restarted"
+    FAILED=$((FAILED + 1))
+fi
 
 # An upgrade must keep what the chart made: running pods hold the old certificate, and a new session key signs everyone out.
 made_secrets() {

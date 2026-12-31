@@ -8,6 +8,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **`juniper-canopy` is pinned to `0.14.0`**, in `docker-compose.yml` and `k8s/helm/juniper/values.yaml`. The pin was `0.12.0`,
+  so this also brings 0.13.0's changes. The Overtoad asked for the pin on 2026-12-31.
+  - **BREAKING with an API key, as in the `full` profile and the chart's defaults: the dashboard asks for a sign-in.** Enter
+    the key in `secrets/canopy_api_key.txt`, or `secrets.data.canopy_api_key` under Helm. Scripts that send `X-API-Key` are
+    unaffected, and the `demo` and `dev` profiles, which set no key, open as before.
+  - **canopy uses the stack's Redis**: sign-ins and CSRF tokens outlive a restart of canopy, and the **Redis** tab reads `UP`.
+    If Redis is down when canopy restarts, users sign in again.
+  - canopy answers `400` to a domain name it is not told of; list yours in `JUNIPER_CANOPY_ALLOWED_HOSTS`. The chart does this
+    for its ingress hosts.
+  - `scripts/test_k8s.sh` checks that canopy reports Redis `UP` and that a sign-in outlives a restart of canopy.
+  - **The image, verified on GHCR 2026-12-31**: the tag resolves to an index with linux/amd64 and linux/arm64,
+    `sha256:bd93dee9…`, and `org.opencontainers.image.revision` is the release's commit (`72141160`).
+    `scripts/test_canopy_recurrence_smoke.sh --published` and `scripts/test_k8s.sh --published` pass on it.
+
 - **BREAKING: the Helm chart runs its own Redis, with TLS and a password** (chart 4.0.0; step 2 of juniper-ml's
   `notes/JUNIPER_2026-12-31_JUNIPER-CANOPY_REDIS-CONNECTION-DESIGN.md`). It replaces the Bitnami subchart.
   - The image is the official `redis:7.4-alpine`, pinned by digest; `bitnamilegacy/redis` gets no security fixes.
