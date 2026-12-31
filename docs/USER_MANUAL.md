@@ -299,7 +299,7 @@ When `networkPolicies.enabled: true` (default), the chart enforces network segme
 
 | Subchart | Default | Purpose |
 |----------|---------|---------|
-| Redis (Bitnami) | enabled | Session/cache for canopy |
+| Redis (Bitnami) | enabled | Session/cache for canopy. The image comes from `bitnamilegacy/redis`, which is frozen and gets no security fixes |
 | Cassandra (Bitnami) | disabled | Metrics storage |
 | kube-prometheus-stack | disabled | Prometheus + Grafana |
 
