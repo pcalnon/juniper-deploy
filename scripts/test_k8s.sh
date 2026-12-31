@@ -371,7 +371,7 @@ done
 
 kubectl port-forward -n "$NAMESPACE" "service/$(service_of canopy)" 18050:8050 >/dev/null &
 forward_pid=$!
-if curl -fsSL --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:18050/dashboard/; then
+if curl -fsSL --retry 10 --retry-connrefused --retry-delay 1 -H "X-API-Key: $CANOPY_KEY" -o /dev/null http://127.0.0.1:18050/dashboard/; then
     log_info "kubectl port-forward opens the dashboard"
 else
     log_error "kubectl port-forward does not open the dashboard"
