@@ -71,6 +71,10 @@ app.kubernetes.io/component: {{ .component }}
 {{- printf "%s-worker" (include "juniper.fullname" .) }}
 {{- end }}
 
+{{- define "juniper.redis.fullname" -}}
+{{- printf "%s-redis" (include "juniper.fullname" .) }}
+{{- end }}
+
 {{/* ── Secret name ──────────────────────────────────────────────────── */}}
 
 {{/*
@@ -82,6 +86,13 @@ Resolves to the user-provided existingSecret or the chart-created secret name.
 {{- else }}
 {{- include "juniper.fullname" . }}
 {{- end }}
+{{- end }}
+
+{{/*
+The Secret with Redis's ca.crt, tls.crt and tls.key: yours, or the one the chart makes.
+*/}}
+{{- define "juniper.redis.tlsSecretName" -}}
+{{- .Values.redis.tls.existingSecret | default (printf "%s-tls" (include "juniper.redis.fullname" .)) }}
 {{- end }}
 
 {{/* ── Computed service URLs ─────────────────────────────────────────── */}}
@@ -99,11 +110,7 @@ ws://{{ include "juniper.cascor.fullname" . }}:{{ .Values.cascor.service.port }}
 {{- end }}
 
 {{- define "juniper.redis.url" -}}
-{{- if and .Values.redis.auth.enabled .Values.redis.auth.password -}}
-redis://:{{ .Values.redis.auth.password }}@{{ .Release.Name }}-redis-master:6379/0
-{{- else -}}
-redis://{{ .Release.Name }}-redis-master:6379/0
-{{- end -}}
+rediss://{{ include "juniper.redis.fullname" . }}:6379/0
 {{- end }}
 
 {{/* ── Pod security context ──────────────────────────────────────────── */}}
@@ -193,6 +200,7 @@ services' own startup check is the only guard.
 {{- if .Values.canopy.enabled }}{{- $needed = append $needed (list "canopy_api_key" "juniper-canopy would refuse to start") }}{{- end }}
 {{- if and .Values.data.enabled (or .Values.cascor.enabled .Values.canopy.enabled) }}{{- $needed = append $needed (list "juniper_data_api_key" "juniper-data would refuse every request from juniper-cascor and juniper-canopy (set it to one of the keys in juniper_data_api_keys)") }}{{- end }}
 {{- if and .Values.cascor.enabled .Values.worker.enabled }}{{- $needed = append $needed (list "cascor_auth_token" "juniper-cascor would refuse every worker connection (set it to one of the keys in juniper_cascor_api_keys)") }}{{- end }}
+{{- if .Values.redis.enabled }}{{- $needed = append $needed (list "redis_password" "Redis would accept every client without a password") }}{{- end }}
 {{- range $needed }}
 {{- $key := index . 0 }}
 {{- if not (trim (toString (get $data $key | default ""))) }}

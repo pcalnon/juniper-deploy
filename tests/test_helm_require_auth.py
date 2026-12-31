@@ -130,10 +130,10 @@ def test_existing_secret_renders_without_keys_and_keeps_the_flag():
 
 
 def test_worker_token_is_not_needed_without_workers():
-    """values-demo.yaml disables the worker, so the demo needs four keys, not five."""
-    four = [kv for kv in HELM_AUTH_SET_VALUES if not kv.startswith("secrets.data.cascor_auth_token=")]
-    _render(*four, values_file="values-demo.yaml")
-    _render(*four, "worker.enabled=false")
+    """values-demo.yaml disables the worker, so the demo needs every key but the worker's."""
+    rest = [kv for kv in HELM_AUTH_SET_VALUES if not kv.startswith("secrets.data.cascor_auth_token=")]
+    _render(*rest, values_file="values-demo.yaml")
+    _render(*rest, "worker.enabled=false")
 
 
 def test_an_operator_env_entry_is_not_duplicated():

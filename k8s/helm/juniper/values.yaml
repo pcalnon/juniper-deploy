@@ -13,10 +13,6 @@ global:
   imageRegistry: ""
   imagePullSecrets: []
   storageClass: ""
-  # The Bitnami subcharts refuse any image but the ones they shipped with. The redis block below
-  # has to name another repository, so their check is off.
-  security:
-    allowInsecureImages: true
 
 # =============================================================================
 # juniper-data — Dataset Generation Service
@@ -34,9 +30,9 @@ data:
     # container-registry Wave 3 fixed in docker-compose.yml.
     #
     # Set HERE and not as `global.imageRegistry`: the global key is a Bitnami
-    # convention the bundled redis subchart also honours, and setting it rewrites
-    # redis to ghcr.io/pcalnon/bitnami/redis:... , which does not exist and makes
-    # `helm template` fail. `juniper.image` prefers this per-block value.
+    # convention the bundled cassandra subchart also honours, and setting it rewrites
+    # cassandra to ghcr.io/pcalnon/bitnami/cassandra:... , which does not exist.
+    # `juniper.image` prefers this per-block value.
     registry: "ghcr.io/pcalnon"
     repository: juniper-data
     # DEPLOY-15: Pin to a concrete version for reproducible deployments. Bump
@@ -115,9 +111,9 @@ cascor:
     # container-registry Wave 3 fixed in docker-compose.yml.
     #
     # Set HERE and not as `global.imageRegistry`: the global key is a Bitnami
-    # convention the bundled redis subchart also honours, and setting it rewrites
-    # redis to ghcr.io/pcalnon/bitnami/redis:... , which does not exist and makes
-    # `helm template` fail. `juniper.image` prefers this per-block value.
+    # convention the bundled cassandra subchart also honours, and setting it rewrites
+    # cassandra to ghcr.io/pcalnon/bitnami/cassandra:... , which does not exist.
+    # `juniper.image` prefers this per-block value.
     registry: "ghcr.io/pcalnon"
     repository: juniper-cascor
     # DEPLOY-15: pinned; bump with juniper-cascor releases.
@@ -218,9 +214,9 @@ canopy:
     # container-registry Wave 3 fixed in docker-compose.yml.
     #
     # Set HERE and not as `global.imageRegistry`: the global key is a Bitnami
-    # convention the bundled redis subchart also honours, and setting it rewrites
-    # redis to ghcr.io/pcalnon/bitnami/redis:... , which does not exist and makes
-    # `helm template` fail. `juniper.image` prefers this per-block value.
+    # convention the bundled cassandra subchart also honours, and setting it rewrites
+    # cassandra to ghcr.io/pcalnon/bitnami/cassandra:... , which does not exist.
+    # `juniper.image` prefers this per-block value.
     registry: "ghcr.io/pcalnon"
     repository: juniper-canopy
     # DEPLOY-15: pinned; bump with juniper-canopy releases.
@@ -311,9 +307,9 @@ worker:
     # container-registry Wave 3 fixed in docker-compose.yml.
     #
     # Set HERE and not as `global.imageRegistry`: the global key is a Bitnami
-    # convention the bundled redis subchart also honours, and setting it rewrites
-    # redis to ghcr.io/pcalnon/bitnami/redis:... , which does not exist and makes
-    # `helm template` fail. `juniper.image` prefers this per-block value.
+    # convention the bundled cassandra subchart also honours, and setting it rewrites
+    # cassandra to ghcr.io/pcalnon/bitnami/cassandra:... , which does not exist.
+    # `juniper.image` prefers this per-block value.
     registry: "ghcr.io/pcalnon"
     repository: juniper-cascor-worker
     # DEPLOY-15: pinned; bump with juniper-cascor-worker releases.
@@ -404,12 +400,14 @@ secrets:
   #   juniper_cascor_api_keys  keys juniper-cascor accepts; canopy sends this value too
   #   cascor_auth_token        key the workers send to cascor; one of the above (worker.enabled)
   #   canopy_api_key           key juniper-canopy accepts
+  #   redis_password           password of the chart's Redis; juniper-canopy sends it (redis.enabled)
   # Keep real keys out of this file: pass a values file that is not in git, or
   # --set-file, or use existingSecret.
   data:
     juniper_data_api_keys: ""
     juniper_cascor_api_keys: ""
     canopy_api_key: ""
+    redis_password: ""
     cascor_sentry_dsn: ""
     grafana_admin_password: ""
     juniper_data_api_key: ""
@@ -450,35 +448,35 @@ serviceMonitor:
   labels: {}
 
 # =============================================================================
-# Subchart: Redis (Bitnami)
+# Redis — Session store for juniper-canopy
 # =============================================================================
+# TLS only, with a password (secrets.data.redis_password), open to juniper-canopy alone and in
+# memory only: a restart empties it.
 redis:
   enabled: true
-  architecture: standalone
   image:
-    # Bitnami moved its versioned images out of docker.io/bitnami, so the subchart's own ref
-    # no longer pulls. bitnamilegacy holds the same tag. It is frozen: it gets no security fixes.
-    repository: bitnamilegacy/redis
-  auth:
-    # DEPLOY-05: Redis must require authentication. Override via
-    #   --set redis.auth.password=<value>
-    # or, preferred, by setting auth.existingSecret to a Kubernetes Secret holding
-    # the redis-password key. The placeholder default below ensures a non-empty
-    # password is set in development; production deployments should override.
-    enabled: true
-    password: "change-me-juniper-redis"
+    registry: "docker.io"
+    repository: library/redis
+    # The image docker-compose.yml runs, pinned by digest.
+    tag: "7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"
+    pullPolicy: IfNotPresent
+  tls:
+    # Empty: the chart makes a CA and a certificate at install, valid for ten years, and keeps them
+    # on upgrades. To replace them, delete the Secret <release>-redis-tls, upgrade, and restart
+    # Redis and juniper-canopy.
+    # Or name a Secret with ca.crt, tls.crt and tls.key, such as one cert-manager makes. The
+    # certificate must list the Redis Service's name. Tools that render without the cluster, such
+    # as Argo CD, need this: the chart cannot find the certificate it made.
     existingSecret: ""
-    existingSecretPasswordKey: "redis-password"
-  master:
-    persistence:
-      enabled: false
-    resources:
-      requests:
-        cpu: 50m
-        memory: 64Mi
-      limits:
-        cpu: 200m
-        memory: 128Mi
+  # Keep it below the memory limit. When it is full, Redis drops what expires soonest.
+  maxmemory: 64mb
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
 
 # =============================================================================
 # Subchart: Cassandra (Bitnami)

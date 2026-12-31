@@ -10,6 +10,9 @@ Services:
 {{- if .Values.canopy.enabled }}
   juniper-canopy:  {{ .Values.canopy.service.type }} {{ include "juniper.canopy.fullname" . }}:{{ .Values.canopy.service.port }}
 {{- end }}
+{{- if .Values.redis.enabled }}
+  redis:           ClusterIP {{ include "juniper.redis.fullname" . }}:6379 (TLS; juniper-canopy only)
+{{- end }}
 {{- if .Values.worker.enabled }}
   workers:         {{ .Values.worker.replicaCount }} replica(s) connecting to cascor via WebSocket
 {{- end }}
