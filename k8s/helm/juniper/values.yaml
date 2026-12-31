@@ -13,6 +13,10 @@ global:
   imageRegistry: ""
   imagePullSecrets: []
   storageClass: ""
+  # The Bitnami subcharts refuse any image but the ones they shipped with. The redis block below
+  # has to name another repository, so their check is off.
+  security:
+    allowInsecureImages: true
 
 # =============================================================================
 # juniper-data — Dataset Generation Service
@@ -331,19 +335,15 @@ worker:
       cpu: "2"
       memory: 2Gi
 
-  # METRICS-MON R1.3 / seed-04: HTTP probe surface gated behind a flag.
+  # METRICS-MON R1.3 / seed-04: HTTP probes against the worker's in-process
+  # health server (worker image >= 0.4.0). The chart binds it to 0.0.0.0 so
+  # that kubelet can reach it.
   #
-  # The worker image at >= 0.4.0 ships an in-process health server on
-  # ``health_port`` (default 8210, ``CASCOR_WORKER_HEALTH_BIND=0.0.0.0``
-  # required to expose to kubelet). Older worker images do NOT serve HTTP
-  # and would fail the httpGet probe on first scrape, so this feature
-  # ships disabled by default. Operators flip ``enabled: true`` after
-  # confirming their worker image is upgraded.
-  #
-  # When ``enabled: false`` the worker-deployment.yaml falls back to the
-  # legacy ``exec: kill -0 1`` probe (which only catches process death).
+  # Set ``enabled: false`` only for an older worker image, which serves no
+  # HTTP. The pod then falls back to an ``exec`` probe that runs the shell's
+  # ``kill -0 1`` and so only catches process death.
   healthcheck:
-    enabled: false
+    enabled: true
     port: 8210
     liveness:
       path: /v1/health/live
@@ -443,6 +443,10 @@ serviceMonitor:
 redis:
   enabled: true
   architecture: standalone
+  image:
+    # Bitnami moved its versioned images out of docker.io/bitnami, so the subchart's own ref
+    # no longer pulls. bitnamilegacy holds the same tag. It is frozen: it gets no security fixes.
+    repository: bitnamilegacy/redis
   auth:
     # DEPLOY-05: Redis must require authentication. Override via
     #   --set redis.auth.password=<value>

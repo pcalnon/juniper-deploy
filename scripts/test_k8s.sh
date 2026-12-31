@@ -236,12 +236,6 @@ DATA_KEY="$(random_key)"
 CASCOR_KEY="$(random_key)"
 CANOPY_KEY="$(random_key)"
 
-# Redis is off: Docker Hub no longer serves the bitnami/redis tag the subchart pins, and
-# no check below needs it.
-#
-# The worker takes its HTTP probes: the default one execs `kill`, which its image does not have,
-# so the pod would never be ready.
-#
 # juniper-cascor and juniper-canopy refuse to bind 0.0.0.0 unless the operator attests what
 # protects the port (SEC-F22), and the chart attests nothing. This cluster is a throwaway that
 # publishes neither service outside itself (no Ingress, ClusterIP only), so the loopback
@@ -255,9 +249,7 @@ helm install "$RELEASE_NAME" "$CHART_DIR" \
     --set secrets.data.canopy_api_key="$CANOPY_KEY" \
     --set worker.autoscaling.enabled=false \
     --set worker.replicaCount=1 \
-    --set worker.healthcheck.enabled=true \
     --set networkPolicies.enabled=false \
-    --set redis.enabled=false \
     --set canopy.ingress.enabled=false \
     --set-string cascor.env.JUNIPER_CASCOR_LOOPBACK_PUBLISH_ATTESTED=true \
     --set-string canopy.env.JUNIPER_CANOPY_LOOPBACK_PUBLISH_ATTESTED=true \

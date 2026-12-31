@@ -445,8 +445,8 @@ The Kubernetes Helm chart is located at `k8s/helm/juniper/`.
 |-------|-------|
 | Chart name | `juniper` |
 | API version | v2 |
-| App version | 0.4.0 |
-| Chart version | 0.1.0 |
+| App version | 2.1.0 |
+| Chart version | 2.1.0 |
 
 ### Kubernetes Resources
 

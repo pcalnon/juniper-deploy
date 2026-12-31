@@ -942,6 +942,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **A default Helm install starts its workers and Redis again** (chart 2.1.0; the Overtoad approved both fixes on
+  2026-12-31).
+  - **Worker probe.** `worker.healthcheck.enabled` defaults to `true`, so kubelet probes the worker's HTTP health server
+    (worker image >= 0.4.0). The old default ran a `kill` binary that the worker image does not have, so no worker pod
+    ever became ready. With the flag off, the fallback probe now runs the shell's built-in `kill`.
+  - **Redis image.** `redis.image.repository` is `bitnamilegacy/redis`: Docker Hub no longer serves the tag the subchart
+    pins under `bitnami/redis`. The legacy repository is frozen and gets no security fixes. Naming it takes
+    `global.security.allowInsecureImages: true`, which turns off the Bitnami subcharts' check for substituted images.
+  - `scripts/test_k8s.sh` installs with Redis and the default worker probe. It still makes the SEC-F22 attestation the
+    chart does not make, so a default install still needs one before juniper-cascor and juniper-canopy start.
+
 - **The informational Python 3.15 leg no longer shows as a failed check when it fails** (the
   Overtoad's report of 2026-11-15: the 3.15 checks "are supposed to produce an informational message
   without affecting the ability of code to commit, push, PR, or merge"). #274's job-level

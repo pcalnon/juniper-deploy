@@ -80,10 +80,9 @@ spec:
             {{- end }}
           {{- if .Values.worker.healthcheck.enabled }}
           # METRICS-MON R1.3 / seed-04: HTTP probes against the worker's
-          # in-process health server. Replaces the legacy
-          # ``exec: kill -0 1`` probe which could not detect event-loop
-          # wedges or stuck reconnect loops. Only valid against worker
-          # image >= 0.4.0.
+          # in-process health server. Unlike the ``exec`` fallback below, they
+          # detect event-loop wedges and stuck reconnect loops. Only valid
+          # against worker image >= 0.4.0.
           ports:
             - name: health
               containerPort: {{ .Values.worker.healthcheck.port }}
@@ -105,18 +104,18 @@ spec:
             timeoutSeconds: {{ .Values.worker.healthcheck.readiness.timeoutSeconds }}
             failureThreshold: {{ .Values.worker.healthcheck.readiness.failureThreshold }}
           {{- else }}
-          # Legacy probes — flip ``worker.healthcheck.enabled: true`` once
-          # the deployed worker image ships the R1.3 HTTP health server.
+          # For worker images without the R1.3 HTTP health server. ``kill`` is
+          # the shell's builtin: the image has no ``kill`` binary to exec.
           livenessProbe:
             exec:
-              command: ["kill", "-0", "1"]
+              command: ["sh", "-c", "kill -0 1"]
             initialDelaySeconds: 10
             periodSeconds: 30
             timeoutSeconds: 5
             failureThreshold: 3
           readinessProbe:
             exec:
-              command: ["kill", "-0", "1"]
+              command: ["sh", "-c", "kill -0 1"]
             initialDelaySeconds: 5
             periodSeconds: 15
             timeoutSeconds: 5

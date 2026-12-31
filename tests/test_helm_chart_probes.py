@@ -139,21 +139,24 @@ def test_readiness_probe_path_uses_health_ready(container_name: str):
 
 # ---------------------------------------------------------------------------
 # METRICS-MON R1.3 / seed-04: worker probe wiring is gated by a flag. Both
-# states must render correctly — flag-off keeps the legacy ``exec`` probe
-# (so old worker images keep working), flag-on switches to httpGet against
-# the in-process health server shipped in juniper-cascor-worker >= 0.4.0.
+# states must render correctly — flag-on, the default, uses httpGet against
+# the in-process health server shipped in juniper-cascor-worker >= 0.4.0;
+# flag-off keeps an ``exec`` probe so old worker images keep working.
 # ---------------------------------------------------------------------------
 
 
 def test_worker_probes_use_exec_when_flag_disabled():
-    """Default chart values: worker keeps ``exec: kill -0 1`` legacy probe."""
-    docs = _render_chart()
+    """Flag disabled: worker falls back to an ``exec`` probe the image can run."""
+    docs = _render_chart(set_values=["worker.healthcheck.enabled=false"])
     container = _worker_container(docs)
-    assert container is not None, "worker Deployment did not render under default values"
+    assert container is not None, "worker Deployment did not render with flag disabled"
     liveness = container.get("livenessProbe", {})
     readiness = container.get("readinessProbe", {})
     assert "exec" in liveness, f"expected liveness ``exec`` probe when flag disabled; got: {liveness}"
     assert "exec" in readiness, f"expected readiness ``exec`` probe when flag disabled; got: {readiness}"
+    # The worker image has no ``kill`` binary, so ``kill`` must go through the shell.
+    assert liveness["exec"]["command"] == ["sh", "-c", "kill -0 1"]
+    assert readiness["exec"]["command"] == ["sh", "-c", "kill -0 1"]
     assert "httpGet" not in liveness
     assert "httpGet" not in readiness
     # The container must NOT advertise the health port when the flag is off.
@@ -162,8 +165,8 @@ def test_worker_probes_use_exec_when_flag_disabled():
 
 
 def test_worker_probes_use_httpget_when_flag_enabled():
-    """Flag enabled: worker uses httpGet against /v1/health/{live,ready}."""
-    docs = _render_chart(set_values=["worker.healthcheck.enabled=true"])
+    """Flag enabled, the default: worker uses httpGet against /v1/health/{live,ready}."""
+    docs = _render_chart()
     container = _worker_container(docs)
     assert container is not None, "worker Deployment did not render with flag enabled"
     liveness = container["livenessProbe"]
@@ -193,7 +196,7 @@ def test_worker_health_env_vars_absent_when_flag_disabled():
     """Flag disabled: health env vars must not be injected (worker stays
     localhost-only). CFG-06: assert the canonical JUNIPER_CASCOR_WORKER_*
     names are absent."""
-    docs = _render_chart()
+    docs = _render_chart(set_values=["worker.healthcheck.enabled=false"])
     container = _worker_container(docs)
     assert container is not None
     env_names = {entry["name"] for entry in container.get("env") or []}
