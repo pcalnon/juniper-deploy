@@ -945,6 +945,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **`scripts/test_k8s.sh` sends canopy's API key when it opens the dashboard.** The script installs canopy with a key, and
+  juniper-canopy 0.13.0 answers 401 to a dashboard request without one (juniper-canopy#897). Older releases accept the key.
 - **A default Helm install starts its workers and Redis again** (chart 2.1.0; the Overtoad approved both fixes on
   2026-12-31).
   - **Worker probe.** `worker.healthcheck.enabled` defaults to `true`, so kubelet probes the worker's HTTP health server
