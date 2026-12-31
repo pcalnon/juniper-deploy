@@ -21,6 +21,7 @@
 #####################################################################################################################################################################################################
 
 import base64
+import contextlib
 import shutil
 import ssl
 import subprocess
@@ -94,10 +95,8 @@ def test_the_certificate_is_signed_by_the_ca_and_names_the_service(tmp_path):
     client_side = client.wrap_bio(to_client, to_server, server_hostname=docs["Service", "redis"]["metadata"]["name"])
     server_side = server.wrap_bio(to_server, to_client, server_side=True)
     for side in (client_side, server_side, client_side, server_side):
-        try:
+        with contextlib.suppress(ssl.SSLWantReadError):  # it waits for the other side's next message
             side.do_handshake()
-        except ssl.SSLWantReadError:
-            pass
     assert client_side.getpeercert()["subjectAltName"]
 
 
