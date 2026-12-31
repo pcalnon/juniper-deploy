@@ -74,7 +74,7 @@ curl http://localhost:8050/v1/health   # juniper-canopy
 |---------|-----|-------------|
 | **juniper-data** | http://localhost:8100 | Dataset generation API |
 | **juniper-cascor** | http://localhost:8200 | Neural network training API |
-| **juniper-canopy** | http://localhost:8050 | Real-time monitoring dashboard |
+| **juniper-canopy** | http://localhost:8050 | Real-time monitoring dashboard; with `make up`, sign in with the key in `secrets/canopy_api_key.txt` |
 
 ---
 

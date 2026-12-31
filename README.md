@@ -386,7 +386,7 @@ Bring up the self-running demo stack and watch it train:
 make demo
 make wait                  # block until all services healthy
 make health                # detailed health report
-# open http://localhost:8050  for the live dashboard
+# open http://localhost:8050  for the live dashboard (the full profile asks for the key in secrets/canopy_api_key.txt)
 make down
 ```
 
