@@ -34,19 +34,6 @@ canopy:
     JUNIPER_CANOPY_LOG_FORMAT: "json"
     JUNIPER_CANOPY_AUDIT_LOG_RETENTION_DAYS: "90"
     JUNIPER_CANOPY_METRICS_ENABLED: "true"
-  ingress:
-    enabled: true
-    annotations:
-      nginx.ingress.kubernetes.io/ssl-redirect: "true"
-    tls:
-      - secretName: canopy-tls
-        hosts:
-          - canopy.juniper.example.com
-    hosts:
-      - host: canopy.juniper.example.com
-        paths:
-          - path: /
-            pathType: Prefix
 
 worker:
   replicaCount: 4

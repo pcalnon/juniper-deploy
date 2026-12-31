@@ -1157,6 +1157,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Security
 
+- **BREAKING, Helm chart 3.0.0: the dashboard is private, and a default install starts juniper-cascor and
+  juniper-canopy** (audit finding SEC-F22; the Overtoad's ruling of 2026-12-31). The dashboard's browser routes drive
+  training without an API key. The chart published them through an ingress that was on by default, and canopy's
+  NetworkPolicy admitted every pod. Both services also refused to start until someone set an attestation by hand.
+  - **`canopy.ingress.enabled` defaults to `false`**, in `values-production.yaml` too. Open the dashboard with
+    `kubectl port-forward svc/juniper-canopy 8050:8050`. canopy's NetworkPolicy now admits Prometheus alone, and only
+    with `kube-prometheus-stack.enabled`; a Prometheus installed separately needs a policy of its own.
+  - **The chart sets `JUNIPER_<SVC>_LOOPBACK_PUBLISH_ATTESTED=true`** for cascor and canopy while the service is
+    ClusterIP, has no ingress and `networkPolicies.enabled` is true. Otherwise it attests nothing and the service still
+    refuses to start. A value in the service's `env` wins. The chart cannot check that the cluster's network plugin
+    enforces NetworkPolicy.
+  - **To publish the dashboard**, put a proxy that signs users in ahead of it, enable the ingress, and set
+    `canopy.env.JUNIPER_CANOPY_AUTH_PROXY_ATTESTED: "true"`. An upgrade that relied on the default ingress needs the
+    first and second of these; `values-production.yaml` no longer carries the example host and TLS block.
+  - `values-demo.yaml` no longer turns the network policies off, so the demo starts too.
+  - **canopy mounts `juniper_data_api_key`.** Its env named the file, but the volume left it out, so canopy sent
+    juniper-data no key. An `existingSecret` must hold that key, as cascor already required.
+  - cascor's NetworkPolicy admits nobody when canopy, the workers and Prometheus are all off. It rendered an empty
+    `from`, which admits every pod.
+  - `cascor.ingress.enabled` works without canopy's ingress; its rules sat inside canopy's block.
+  - `helm test` works with the network policies on: two hook policies open the way for the test pod while it runs.
+  - `scripts/test_k8s.sh` installs with the chart's own policies and attestations. It checks that a pod in another
+    namespace reaches neither service and that `kubectl port-forward` opens the dashboard.
+    `tests/test_helm_private_services.py` (new) pins when the chart attests.
+
 - **BREAKING: the Helm chart requires authentication by default (chart 2.0.0; audit finding SEC-F23).**
   Until now the chart set no `JUNIPER_<SVC>_REQUIRE_AUTH` flag and defaulted every key in `secrets.data`
   to `""`, so `helm install` with the chart's defaults ran juniper-data, juniper-cascor and juniper-canopy

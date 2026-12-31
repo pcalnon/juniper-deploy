@@ -231,8 +231,15 @@ canopy:
     type: ClusterIP
     port: 8050
 
+  # Off since chart 3.0.0: the dashboard is private, and its users reach it with
+  #   kubectl port-forward svc/juniper-canopy 8050:8050
+  # The dashboard's browser routes drive training without an API key (SEC-F22), so publish it only
+  # behind a proxy that signs users in. Enabling the ingress opens canopy's port to every pod, and
+  # juniper-canopy then refuses to start until you attest that proxy:
+  #   canopy.env.JUNIPER_CANOPY_AUTH_PROXY_ATTESTED: "true"
+  # The same holds for a service.type other than ClusterIP.
   ingress:
-    enabled: true
+    enabled: false
     className: ""
     annotations: {}
     hosts:
@@ -426,6 +433,11 @@ securityContext:
 # Network Policies
 # =============================================================================
 networkPolicies:
+# Closes juniper-cascor and juniper-canopy to every pod but the ones that call them. While they are
+# private too (ClusterIP, no ingress), the chart attests it to them and they start. Turn this off
+# and both refuse to start until you attest what protects them instead (SEC-F22).
+# The cluster's network plugin must enforce NetworkPolicy; the chart cannot check. Where it does
+# not (plain Flannel, for one), any pod in the cluster can drive training through the dashboard.
   enabled: true
 
 # =============================================================================

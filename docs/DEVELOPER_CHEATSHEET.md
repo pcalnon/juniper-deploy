@@ -248,8 +248,8 @@ bash scripts/test_k8s.sh --no-teardown          # Keep cluster for debugging
 | File | Use Case |
 |------|----------|
 | `values.yaml` | Defaults (development) |
-| `values-production.yaml` | JSON logs, metrics, TLS ingress, 4-16 workers |
-| `values-demo.yaml` | Auto-start training, no workers, no network policies |
+| `values-production.yaml` | JSON logs, metrics, 4-16 workers |
+| `values-demo.yaml` | Auto-start training, no workers |
 
 > See: [docs/REFERENCE.md](REFERENCE.md#helm-chart-reference) for the full Helm chart reference.
 

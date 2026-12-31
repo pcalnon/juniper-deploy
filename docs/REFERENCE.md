@@ -445,8 +445,8 @@ The Kubernetes Helm chart is located at `k8s/helm/juniper/`.
 |-------|-------|
 | Chart name | `juniper` |
 | API version | v2 |
-| App version | 2.1.0 |
-| Chart version | 2.1.0 |
+| App version | 3.0.0 |
+| Chart version | 3.0.0 |
 
 ### Kubernetes Resources
 
@@ -459,7 +459,7 @@ The Kubernetes Helm chart is located at `k8s/helm/juniper/`.
 | Service | `<release>-juniper-data` (:8100) | `data.enabled` |
 | Service | `<release>-juniper-cascor` (:8200) | `cascor.enabled` |
 | Service | `<release>-juniper-canopy` (:8050) | `canopy.enabled` |
-| Ingress | `<release>-juniper` | `canopy.ingress.enabled` |
+| Ingress | `<release>-juniper` | `canopy.ingress.enabled` or `cascor.ingress.enabled` (both default `false`) |
 | Secret | `<release>-juniper` | `secrets.create` |
 | PVC | `<release>-juniper-data-datasets` | `data.persistence.datasets.enabled` |
 | PVC | `<release>-juniper-cascor-snapshots` | `cascor.persistence.snapshots.enabled` — mounts `/app/cascor-snapshots`; **not** captured by the whole-tree offline backup, unlike the host/compose bind mount (accepted exception, see `values.yaml`) |
@@ -487,7 +487,7 @@ The Kubernetes Helm chart is located at `k8s/helm/juniper/`.
 | File | Purpose |
 |------|---------|
 | `values.yaml` | Default configuration for all services and subcharts |
-| `values-production.yaml` | Production overlay: JSON logs, metrics, TLS, scaled workers |
+| `values-production.yaml` | Production overlay: JSON logs, metrics, scaled workers |
 | `values-demo.yaml` | Demo overlay: auto-start training, no workers |
 
 ### Kubernetes Secret Keys
@@ -498,7 +498,7 @@ The Kubernetes Helm chart is located at `k8s/helm/juniper/`.
 | `juniper_cascor_api_keys` | cascor, canopy | `JUNIPER_CASCOR_API_KEYS_FILE` |
 | `canopy_api_key` | canopy | `CANOPY_API_KEY_FILE` |
 | `cascor_sentry_dsn` | cascor | file-mounted |
-| `juniper_data_api_key` | cascor | `JUNIPER_DATA_API_KEY_FILE` |
+| `juniper_data_api_key` | cascor, canopy | `JUNIPER_DATA_API_KEY_FILE`; `JUNIPER_CANOPY_JUNIPER_DATA_API_KEY_FILE` for canopy |
 | `cascor_auth_token` | worker | `JUNIPER_CASCOR_WORKER_AUTH_TOKEN` (env via secretKeyRef, not file) |
 | `grafana_admin_password` | grafana (subchart) | -- |
 
@@ -529,7 +529,7 @@ All file-based secrets are mounted at `/etc/juniper/secrets/` (read-only).
 | `scripts/test_recurrence_snapshots.sh [--timeout SECONDS] [--keep]` | Recurrence snapshot persistence smoke: save → restart → recreate → list → restore (8 steps) | 120s per health wait |
 | `scripts/test_canopy_recurrence_smoke.sh [--published] [--image SERVICE=REF] [--data-image REF] [--runner-image REF] [--timeout SECONDS] [--fit-timeout SECONDS] [--keep]` | W1.11 canopy → recurrence → juniper-data smoke: runs `tests/test_canopy_recurrence_equities_smoke.py` in the test-runner against an isolated, unpublished, renamed copy of the stack (5 steps) | 300s bring-up; 360s fit |
 | `scripts/test_container_logs.sh [--timeout SECONDS] [--keep]` | Container-log smoke: the five services start on a read-only root and `docker compose logs` returns their records | 300s bring-up |
-| `scripts/test_k8s.sh [--driver kind\|minikube] [--published] [--no-teardown]` | Kubernetes integration test (local cluster): health, and records in `kubectl logs` from a read-only root. `--published` runs the image tags the chart pins instead of building | 300s |
+| `scripts/test_k8s.sh [--driver kind\|minikube] [--published] [--no-teardown]` | Kubernetes integration test (local cluster): health, records in `kubectl logs` from a read-only root, and that a pod outside the release reaches neither cascor nor canopy while `kubectl port-forward` opens the dashboard. The cluster's network plugin must enforce NetworkPolicy, as kind's does. `--published` runs the image tags the chart pins instead of building | 300s |
 
 ---
 
@@ -732,7 +732,8 @@ juniper-deploy/
 │   ├── test_availability.py        # Availability checking fixtures
 │   ├── test_compose_security_config.py  # Docker security regression tests
 │   ├── test_compose_data_egress.py      # juniper-data's outbound-only network
-│   └── test_helm_networkpolicy_data_egress.py  # the Helm half: data's 443 egress rule
+│   ├── test_helm_networkpolicy_data_egress.py  # the Helm half: data's 443 egress rule
+│   └── test_helm_private_services.py    # the chart attests cascor and canopy only while they are private
 │
 ├── docs/
 │   ├── DOCUMENTATION_OVERVIEW.md   # Navigation index
@@ -1061,6 +1062,7 @@ pytest tests/ -v -m full_stack       # Cross-service tests only
 | `test_compose_security_config.py` | — | Docker secret wiring, network isolation, Grafana secret-only password |
 | `test_compose_data_egress.py` | — | `data-egress`'s definition is pinned exactly and it is juniper-data-only; every service attaches to networks the file declares; no `extends`, `include` or external alias; juniper-data publishes no port and overrides no DNS; `backend` / `data` stay internal |
 | `test_helm_networkpolicy_data_egress.py` | — | A static model of NetworkPolicy semantics (the union per pod, namespaces, `policyTypes` defaulting), failing on constructs it does not model: the data pod's effective egress is exactly DNS plus TCP 443 to public IPv4; every other Juniper pod is governed with no `ipBlock` or peerless non-DNS egress; the data pod mounts no service-account token (skips without `helm`) |
+| `test_helm_private_services.py` | — | The chart sets `JUNIPER_<SVC>_LOOPBACK_PUBLISH_ATTESTED` on cascor and canopy when, and only when, the render has a ClusterIP Service, no ingress and a NetworkPolicy naming its callers, under each shipped values file; an operator's own value wins; canopy mounts every secret file its env names (skips without `helm`) |
 | `test_gitleaks_config.py` | — | `.gitleaks.toml` and `.gitleaksignore`, and the Gitleaks job's engine pin; its real-engine cases run in that job. See [Secret Scan (Gitleaks)](#secret-scan-gitleaks) |
 | `test_gitleaks_pr_scan.py` | — | The Gitleaks job's wiring and its pull-request scan step, whose own shell it runs with a stand-in and with the real engine. See [Secret Scan (Gitleaks)](#secret-scan-gitleaks) |
 | `test_apparmor_preflight.py` | — | `scripts/preflight_apparmor.sh`, hermetic: `--sys-root`, `--mountinfo` and `--security-options` stand in for the host, and a `docker` stub for the daemon. The yamaguchi incident (its real mount lines; AppArmor on, securityfs gone, dockerd still applying `docker-default`) fails. The output quotes Docker's exact error, names the missing mount, gives the remount command, and warns against restarting dockerd. The same host after a dockerd restart fails as "unconfined", with the remount before the restart. Also pinned: the filesystem type decides, not the source name; a mount stacked over securityfs counts as missing; `[WARN]` for an interface dockerd never re-detected; `[SKIP]` without AppArmor; the daemon is queried only when AppArmor is on, and exit 2 when it cannot be queried; the bypass; read-only; every bring-up target runs it before `up -d`. Mutation check: `util/ad-hoc/2026-11-07_apparmor_preflight_mutation_check.py` (14 of 14) |

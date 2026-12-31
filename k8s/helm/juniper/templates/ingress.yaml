@@ -1,23 +1,27 @@
-{{- if .Values.canopy.ingress.enabled }}
+{{- $cascor := and .Values.cascor.enabled .Values.cascor.ingress.enabled }}
+{{- if or .Values.canopy.ingress.enabled $cascor }}
+{{- /* One Ingress serves both. canopy's class, annotations and TLS apply while its ingress is on. */}}
+{{- $settings := ternary .Values.canopy.ingress .Values.cascor.ingress .Values.canopy.ingress.enabled }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: {{ include "juniper.fullname" . }}
   labels:
     {{- include "juniper.labels" . | nindent 4 }}
-  {{- with .Values.canopy.ingress.annotations }}
+  {{- with $settings.annotations }}
   annotations:
     {{- toYaml . | nindent 4 }}
   {{- end }}
 spec:
-  {{- with .Values.canopy.ingress.className }}
+  {{- with $settings.className }}
   ingressClassName: {{ . }}
   {{- end }}
-  {{- if .Values.canopy.ingress.tls }}
+  {{- if $settings.tls }}
   tls:
-    {{- toYaml .Values.canopy.ingress.tls | nindent 4 }}
+    {{- toYaml $settings.tls | nindent 4 }}
   {{- end }}
   rules:
+    {{- if .Values.canopy.ingress.enabled }}
     {{- range .Values.canopy.ingress.hosts }}
     - host: {{ .host | quote }}
       http:
@@ -32,7 +36,8 @@ spec:
                   number: {{ $.Values.canopy.service.port }}
           {{- end }}
     {{- end }}
-    {{- if and $.Values.cascor.enabled $.Values.cascor.ingress.enabled }}
+    {{- end }}
+    {{- if $cascor }}
     {{- range .Values.cascor.ingress.hosts }}
     - host: {{ .host | quote }}
       http:

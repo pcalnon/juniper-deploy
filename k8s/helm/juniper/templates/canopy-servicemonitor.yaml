@@ -6,8 +6,8 @@ plan Q4 for the dual-surface rationale.
 
 juniper-canopy does NOT ship MetricsAuthMiddleware. /metrics is served
 unauthenticated and is expected to be reachable only from inside the
-cluster (NetworkPolicy + service ClusterIP boundary). The canopy
-ingress that exposes the dashboard publicly does NOT route /metrics.
+cluster (NetworkPolicy + service ClusterIP boundary). The ingress is off
+by default; enabled with its default path "/", it routes /metrics too.
 See notes/METRICS_AUTH_RATIONALE.md for the reasoning.
 */ -}}
 {{- if and .Values.canopy.enabled .Values.serviceMonitor.enabled }}

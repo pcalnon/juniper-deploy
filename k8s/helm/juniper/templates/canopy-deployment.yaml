@@ -81,6 +81,9 @@ spec:
             - name: JUNIPER_CANOPY_REQUIRE_AUTH
               value: {{ .Values.auth.requireAuth | quote }}
             {{- end }}
+            {{- with include "juniper.loopbackAttestedEnv" (dict "ctx" . "svc" .Values.canopy "name" "JUNIPER_CANOPY_LOOPBACK_PUBLISH_ATTESTED") }}
+            {{- . | nindent 12 }}
+            {{- end }}
             {{- if and .Values.canopy.ingress.enabled (not (hasKey (.Values.canopy.env | default dict) "JUNIPER_CANOPY_ALLOWED_HOSTS")) }}
             # The names the ingress serves. A canopy that checks Host refuses any other domain name.
             {{- $hosts := list }}
@@ -134,6 +137,8 @@ spec:
                 path: canopy_api_key
               - key: juniper_cascor_api_keys
                 path: juniper_cascor_api_keys
+              - key: juniper_data_api_key
+                path: juniper_data_api_key
         - name: tmp
           emptyDir: {}
       {{- with .Values.canopy.nodeSelector }}

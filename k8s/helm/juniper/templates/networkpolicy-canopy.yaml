@@ -13,11 +13,26 @@ spec:
   policyTypes:
     - Ingress
     - Egress
+  {{- if not (include "juniper.private" .Values.canopy) }}
   ingress:
-    # Allow from ingress controller and any external source
+    # Published: allow the ingress controller, or the load balancer, from anywhere
     - ports:
         - port: {{ .Values.canopy.service.port }}
           protocol: TCP
+  {{- else if (index .Values "kube-prometheus-stack" "enabled") }}
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - port: {{ .Values.canopy.service.port }}
+          protocol: TCP
+  {{- else }}
+  # Private: no pod may connect. The kubelet's probes and `kubectl port-forward` reach the pod
+  # from its own node.
+  ingress: []
+  {{- end }}
   egress:
     {{- if .Values.data.enabled }}
     - to:

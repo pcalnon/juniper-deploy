@@ -8,7 +8,7 @@
 preflight verifies it; the app-layer bind-guard lands in the sibling canopy / cascor PRs (this trio
 must merge together).
 **License**: MIT License
-**Last Updated**: 2026-07-06
+**Last Updated**: 2026-12-31
 
 ---
 
@@ -96,6 +96,15 @@ The canopy auth design already stated this precondition and is the origin of the
 `juniper-canopy/notes/JUNIPER_CANOPY_TRAINING-CONTROL-AUTH_DESIGN_2026-06-30.md` §7.3 / §12 OQ-3 —
 "The fix must not be shipped on a build that binds the control surface to a public interface without a
 fronting auth layer."
+
+**In Kubernetes (chart 3.0.0, 2026-12-31).** The chart attests `JUNIPER_<SVC>_LOOPBACK_PUBLISH_ATTESTED=true`
+for cascor and canopy itself, and only while its own settings make the claim true: a `ClusterIP` Service, no
+ingress, and `networkPolicies.enabled`. The operator's way in is then `kubectl port-forward`, which listens on
+loopback. Canopy's NetworkPolicy admits no pod but Prometheus; cascor's admits canopy, the workers and
+Prometheus. Two things the chart cannot check: that the cluster's network plugin enforces NetworkPolicy, and who
+else can create pods in the release's namespace or port-forward into it. `tests/test_helm_private_services.py`
+pins the condition, and `scripts/test_k8s.sh` checks the enforcement on kind. An ingress still needs
+`JUNIPER_CANOPY_AUTH_PROXY_ATTESTED=true` (**I3**).
 
 ---
 

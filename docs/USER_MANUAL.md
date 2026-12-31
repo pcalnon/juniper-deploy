@@ -215,11 +215,42 @@ helm dependency build k8s/helm/juniper/
 # Install with defaults
 helm install juniper k8s/helm/juniper/ -f juniper-keys.yaml
 
-# Install with production overlay (JSON logs, metrics, TLS, scaled workers)
+# Install with production overlay (JSON logs, metrics, scaled workers)
 helm install juniper k8s/helm/juniper/ -f k8s/helm/juniper/values-production.yaml -f juniper-keys.yaml
 
 # Install in demo mode (auto-start training, no workers)
 helm install juniper k8s/helm/juniper/ -f k8s/helm/juniper/values-demo.yaml -f juniper-keys.yaml
+```
+
+### Opening the Dashboard
+
+The dashboard is private since chart 3.0.0 (audit finding SEC-F22): its browser routes drive training without an API key, so the chart publishes it nowhere and its NetworkPolicy refuses other pods. Anyone with `kubectl` access to the namespace opens it with:
+
+```bash
+kubectl port-forward svc/juniper-canopy 8050:8050   # then http://localhost:8050
+```
+
+juniper-cascor and juniper-canopy refuse to start on `0.0.0.0` until something attests what protects the port. The chart sets `JUNIPER_<SVC>_LOOPBACK_PUBLISH_ATTESTED=true` for a service while all three hold:
+
+- its Service is `ClusterIP`;
+- its ingress is off;
+- `networkPolicies.enabled` is true.
+
+Change one of them and the service refuses to start until you make the attestation yourself in its `env` values.
+
+**The cluster's network plugin must enforce NetworkPolicy.** The chart cannot check it. On a cluster that ignores the policies (plain Flannel, for one), any pod can drive training through the dashboard.
+
+To publish the dashboard, put a proxy that signs users in ahead of it, then:
+
+```yaml
+canopy:
+  env:
+    JUNIPER_CANOPY_AUTH_PROXY_ATTESTED: "true"
+  ingress:
+    enabled: true
+    hosts:
+      - host: canopy.example.com
+        paths: [{path: /, pathType: Prefix}]
 ```
 
 ### What Gets Deployed
@@ -228,7 +259,7 @@ helm install juniper k8s/helm/juniper/ -f k8s/helm/juniper/values-demo.yaml -f j
 |----------|-------|---------|
 | Deployments | 4 | data, cascor, canopy, worker |
 | Services | 3 | ClusterIP for data (:8100), cascor (:8200), canopy (:8050) |
-| Ingress | 1 | canopy (public) + optional cascor |
+| Ingress | 0 | Off by default; `canopy.ingress.enabled`, `cascor.ingress.enabled` |
 | PVCs | 2 | datasets (5Gi), snapshots (10Gi); cascor logs (2Gi) with `cascor.persistence.logs.enabled=true` |
 | Secret | 1 | 7 keys, file-mounted at `/etc/juniper/secrets/` |
 | HPA | 1 | Worker auto-scaling (2-8 replicas, CPU-based) |
@@ -292,7 +323,7 @@ When `networkPolicies.enabled: true` (default), the chart enforces network segme
 |-----|-------------|-----------|
 | data | cascor, canopy, prometheus | DNS; HTTPS (443) to public IPv4 addresses, for the equities, mnist and arc_agi fetches (RFC 1918, CGNAT and link-local excluded; a public API server is reachable, so the data pod mounts no service-account token) |
 | cascor | canopy, worker, prometheus | data, DNS |
-| canopy | all (ingress controller) | data, cascor, redis, DNS |
+| canopy | prometheus; every address while `canopy.ingress.enabled=true` or its Service is not ClusterIP | data, cascor, redis, DNS |
 | worker | none | cascor, DNS |
 
 ### Subchart Dependencies
