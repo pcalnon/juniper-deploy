@@ -26,6 +26,19 @@ To access the dashboard locally:
   kubectl port-forward svc/{{ include "juniper.canopy.fullname" . }} 8050:{{ .Values.canopy.service.port }}
   Then open http://localhost:8050
 {{- end }}
+{{- if .Values.canopy.enabled }}
+{{- if and .Values.networkPolicies.enabled (include "juniper.private" .Values.canopy) }}
+
+The dashboard is private: the chart publishes it nowhere, and a NetworkPolicy closes
+  it to other pods. The cluster's network plugin must enforce NetworkPolicy: where it
+  does not, any pod can drive training through the dashboard.
+{{- else }}
+
+WARNING: other pods, or the network, can reach the dashboard, which drives training
+  without an API key. juniper-canopy refuses to start until canopy.env attests what
+  protects it: JUNIPER_CANOPY_AUTH_PROXY_ATTESTED=true, behind a proxy that signs users in.
+{{- end }}
+{{- end }}
 
 {{- if .Values.auth.requireAuth }}
 

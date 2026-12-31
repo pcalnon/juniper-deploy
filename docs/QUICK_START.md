@@ -130,7 +130,7 @@ helm dependency build k8s/helm/juniper/
 # Install with default values
 helm install juniper k8s/helm/juniper/ -f juniper-keys.yaml
 
-# Install with production values (JSON logs, metrics, TLS, scaled workers)
+# Install with production values (JSON logs, metrics, scaled workers)
 helm install juniper k8s/helm/juniper/ -f k8s/helm/juniper/values-production.yaml -f juniper-keys.yaml
 
 # Install demo mode (auto-start training, no workers)

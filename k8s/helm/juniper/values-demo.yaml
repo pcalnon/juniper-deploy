@@ -15,6 +15,3 @@ cascor:
 
 worker:
   enabled: false
-
-networkPolicies:
-  enabled: false

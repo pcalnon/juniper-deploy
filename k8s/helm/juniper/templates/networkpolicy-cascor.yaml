@@ -13,6 +13,7 @@ spec:
   policyTypes:
     - Ingress
     - Egress
+  {{- if or .Values.canopy.enabled .Values.worker.enabled (index .Values "kube-prometheus-stack" "enabled") }}
   ingress:
     - from:
         {{- if .Values.canopy.enabled }}
@@ -35,6 +36,10 @@ spec:
       ports:
         - port: {{ .Values.cascor.service.port }}
           protocol: TCP
+  {{- else }}
+  # No client is enabled. An empty `from` would admit every pod.
+  ingress: []
+  {{- end }}
   egress:
     {{- if .Values.data.enabled }}
     - to:

@@ -7,6 +7,17 @@ description: >-
   Deploys juniper-data, juniper-cascor, juniper-canopy, and
   juniper-cascor-worker with supporting infrastructure.
 type: application
+# 3.0.0 — BREAKING (audit finding SEC-F22): the dashboard is private.
+# ``canopy.ingress.enabled`` defaults to ``false``, in values-production.yaml
+# too, and canopy's NetworkPolicy admits Prometheus alone; reach the dashboard
+# with ``kubectl port-forward``. While a service is ClusterIP, has no ingress
+# and has its NetworkPolicy, the chart attests that to it, so a default install
+# starts juniper-cascor and juniper-canopy without a hand-set
+# JUNIPER_<SVC>_LOOPBACK_PUBLISH_ATTESTED. values-demo.yaml keeps the network
+# policies on. To publish the dashboard, put a proxy that signs users in ahead
+# of it, enable the ingress, and set JUNIPER_CANOPY_AUTH_PROXY_ATTESTED in
+# ``canopy.env``.
+#
 # 2.1.0 — a default install starts its workers and Redis again.
 # ``worker.healthcheck.enabled`` defaults to ``true`` (HTTP probes, worker
 # image >= 0.4.0), and the ``exec`` fallback runs ``kill`` through the shell,
@@ -34,8 +45,8 @@ type: application
 # endpoint. Operators using upstream chart defaults must re-render;
 # operators with overridden values-*.yaml files are unaffected. See
 # juniper-ml notes/code-review/METRICS_MONITORING_R1.2_PROBE_DESIGN_2026-04-27.md.
-version: 2.1.0
-appVersion: "2.1.0"
+version: 3.0.0
+appVersion: "3.0.0"
 
 maintainers:
   - name: Paul Calnon

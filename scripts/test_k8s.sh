@@ -10,8 +10,10 @@
 #    Creates a local Kubernetes cluster (kind or minikube), builds
 #    container images, installs the chart, validates health endpoints,
 #    checks that every service logs to stdout from a read-only root
-#    (LR-C2 of juniper-ml's logging requirements), runs helm tests, and
-#    tears down.
+#    (LR-C2 of juniper-ml's logging requirements), checks that a pod
+#    outside the release cannot reach juniper-cascor or juniper-canopy
+#    while `kubectl port-forward` can open the dashboard (SEC-F22),
+#    runs helm tests, and tears down.
 #
 # Usage:
 #    bash scripts/test_k8s.sh                 # Auto-detect kind or minikube
@@ -236,10 +238,8 @@ DATA_KEY="$(random_key)"
 CASCOR_KEY="$(random_key)"
 CANOPY_KEY="$(random_key)"
 
-# juniper-cascor and juniper-canopy refuse to bind 0.0.0.0 unless the operator attests what
-# protects the port (SEC-F22), and the chart attests nothing. This cluster is a throwaway that
-# publishes neither service outside itself (no Ingress, ClusterIP only), so the loopback
-# attestation holds here. Do not copy it to a cluster that others can reach.
+# Nothing here attests what protects juniper-cascor and juniper-canopy (SEC-F22): the chart's own
+# defaults have to start them.
 helm install "$RELEASE_NAME" "$CHART_DIR" \
     --namespace "$NAMESPACE" \
     --set secrets.data.juniper_data_api_keys="$DATA_KEY" \
@@ -249,10 +249,6 @@ helm install "$RELEASE_NAME" "$CHART_DIR" \
     --set secrets.data.canopy_api_key="$CANOPY_KEY" \
     --set worker.autoscaling.enabled=false \
     --set worker.replicaCount=1 \
-    --set networkPolicies.enabled=false \
-    --set canopy.ingress.enabled=false \
-    --set-string cascor.env.JUNIPER_CASCOR_LOOPBACK_PUBLISH_ATTESTED=true \
-    --set-string canopy.env.JUNIPER_CANOPY_LOOPBACK_PUBLISH_ATTESTED=true \
     "${IMAGE_ARGS[@]}" \
     --wait \
     --timeout "${TIMEOUT}s"
@@ -342,6 +338,49 @@ done
 
 if [[ $FAILED -gt 0 ]]; then
     log_error "$FAILED log check(s) failed."
+    exit 1
+fi
+
+# ── Step: Reachability ───────────────────────────────────────────
+step "Check that only port-forward reaches the control surface"
+
+service_of() {
+    kubectl get service -n "$NAMESPACE" -o jsonpath='{.items[0].metadata.name}' \
+        -l "app.kubernetes.io/instance=${RELEASE_NAME},app.kubernetes.io/component=$1"
+}
+
+# The API server is the control: a probe pod that cannot reach it would prove nothing.
+probe="nc -z -w 10 kubernetes.default.svc 443 && echo control=open || echo control=closed"
+for target in cascor:8200 canopy:8050; do
+    svc="${target%%:*}"
+    probe+="; nc -z -w 10 $(service_of "$svc").${NAMESPACE}.svc ${target##*:} && echo $svc=open || echo $svc=closed"
+done
+kubectl delete pod outside-probe -n default --ignore-not-found >/dev/null
+kubectl run outside-probe -n default --image=busybox:1.37 --restart=Never --command -- sh -c "$probe"
+kubectl wait pod/outside-probe -n default --for=jsonpath='{.status.phase}'=Succeeded --timeout=120s
+reached=$(kubectl logs outside-probe -n default)
+kubectl delete pod outside-probe -n default --wait=false >/dev/null
+for want in control=open cascor=closed canopy=closed; do
+    if grep -qx "$want" <<< "$reached"; then
+        log_info "from a pod in another namespace: $want"
+    else
+        log_error "from a pod in another namespace: expected $want, got: $(tr '\n' ' ' <<< "$reached")"
+        FAILED=$((FAILED + 1))
+    fi
+done
+
+kubectl port-forward -n "$NAMESPACE" "service/$(service_of canopy)" 18050:8050 >/dev/null &
+forward_pid=$!
+if curl -fsSL --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:18050/dashboard/; then
+    log_info "kubectl port-forward opens the dashboard"
+else
+    log_error "kubectl port-forward does not open the dashboard"
+    FAILED=$((FAILED + 1))
+fi
+kill "$forward_pid" 2>/dev/null || true
+
+if [[ $FAILED -gt 0 ]]; then
+    log_error "$FAILED reachability check(s) failed."
     exit 1
 fi
 

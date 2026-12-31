@@ -214,7 +214,7 @@ def _canopy_allowed_hosts(*set_values: str) -> list[str]:
 
 def test_canopy_is_told_the_ingress_names():
     """canopy refuses a Host it does not know, so an ingress name it is not told of answers 400."""
-    rendered = _canopy_allowed_hosts("canopy.ingress.hosts[0].host=a.example.com", "canopy.ingress.hosts[1].host=b.example.com")
+    rendered = _canopy_allowed_hosts("canopy.ingress.enabled=true", "canopy.ingress.hosts[0].host=a.example.com", "canopy.ingress.hosts[1].host=b.example.com")
     assert [json.loads(value) for value in rendered] == [["a.example.com", "b.example.com"]]
     assert _canopy_allowed_hosts("canopy.ingress.enabled=false") == []
-    assert _canopy_allowed_hosts("canopy.env.JUNIPER_CANOPY_ALLOWED_HOSTS=mine") == ["mine"]
+    assert _canopy_allowed_hosts("canopy.ingress.enabled=true", "canopy.env.JUNIPER_CANOPY_ALLOWED_HOSTS=mine") == ["mine"]

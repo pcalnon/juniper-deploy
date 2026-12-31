@@ -75,8 +75,9 @@ topology:
 
 - The k8s helm chart installs them as `ClusterIP` services
   (see `k8s/helm/juniper/templates/{cascor,canopy}-service.yaml`).
-- The canopy ingress (`k8s/helm/juniper/templates/ingress.yaml`) routes
-  `/` and dashboard paths only — it does not route `/metrics`.
+- The canopy ingress (`k8s/helm/juniper/templates/ingress.yaml`) is off by
+  default since chart 3.0.0. Enabled with its default path, `/`, it routes
+  `/metrics` as well: that is trigger 1 of §5.
 - The docker-compose stack maps the cascor container's host port for
   developer convenience (8201->8200), but there is no equivalent
   `/metrics`-only exposure on a public interface.
@@ -139,7 +140,7 @@ today, and §3a/3b explain why it shouldn't be forced to be.
 | Question                                        | Answer (today)                                                                                              |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Does `juniper-cascor` `/metrics` need an IP allowlist? | No. NetworkPolicy + ClusterIP boundary is the enforcement layer.                                            |
-| Does `juniper-canopy` `/metrics` need an IP allowlist? | No. Same reasoning. The canopy ingress does not route `/metrics`.                                           |
+| Does `juniper-canopy` `/metrics` need an IP allowlist? | No. Same reasoning, while the canopy ingress stays off (the chart's default since 3.0.0).                    |
 | Does `juniper-data` keep `MetricsAuthMiddleware`?      | Yes. SEC-16 stays as-shipped.                                                                                |
 | Does `juniper-observability` get the middleware?       | No. The library stays focused on metric registries / instrumentation helpers, not auth.                      |
 | Where are scrape sources documented?                   | `prometheus/prometheus.yml` (docker), `k8s/helm/juniper/templates/*-servicemonitor.yaml` (k8s).              |

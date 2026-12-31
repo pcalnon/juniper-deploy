@@ -138,6 +138,36 @@ Usage: include "juniper.image" (dict "image" .Values.data.image "global" .Values
 {{- end }}
 {{- end }}
 
+{{/* ── Reachability (SEC-F22) ────────────────────────────────────────── */}}
+
+{{/*
+"true" when the chart publishes the service nowhere outside the cluster: a ClusterIP Service and
+no Ingress. Empty otherwise.
+Usage: include "juniper.private" .Values.canopy
+*/}}
+{{- define "juniper.private" -}}
+{{- if and (eq .service.type "ClusterIP") (not .ingress.enabled) -}}true{{- end -}}
+{{- end }}
+
+{{/*
+The JUNIPER_<SVC>_LOOPBACK_PUBLISH_ATTESTED entry of a container's env. juniper-cascor and
+juniper-canopy refuse to bind 0.0.0.0 without an attestation of what protects the port. The chart
+makes it only when its own settings do: the service is private, and a NetworkPolicy closes its
+port to other pods, so the way in is `kubectl port-forward`, which listens on loopback. Otherwise
+it says nothing, and the service refuses to start until the operator attests. A value in the
+service's own `env` wins.
+
+The chart cannot see whether the cluster's network plugin enforces NetworkPolicy.
+Usage: include "juniper.loopbackAttestedEnv" (dict "ctx" . "svc" .Values.canopy "name" "JUNIPER_CANOPY_LOOPBACK_PUBLISH_ATTESTED")
+*/}}
+{{- define "juniper.loopbackAttestedEnv" -}}
+{{- if and .ctx.Values.networkPolicies.enabled (include "juniper.private" .svc) (not (hasKey (.svc.env | default dict) .name)) -}}
+# The chart publishes this port nowhere, and its NetworkPolicy closes it to other pods (SEC-F22).
+- name: {{ .name }}
+  value: "true"
+{{- end -}}
+{{- end }}
+
 {{/* ── Authentication posture ────────────────────────────────────────── */}}
 
 {{/*
