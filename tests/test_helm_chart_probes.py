@@ -207,11 +207,9 @@ def test_worker_health_env_vars_absent_when_flag_disabled():
 
 def _canopy_allowed_hosts(*set_values: str) -> list[str]:
     """Every value canopy's container gets for JUNIPER_CANOPY_ALLOWED_HOSTS."""
-    for name, doc in _juniper_deployments(_render_chart(set_values=list(set_values))):
-        if name == "juniper-canopy":
-            container = next(c for c in doc["spec"]["template"]["spec"]["containers"] if c["name"] == name)
-            return [e["value"] for e in container["env"] if e["name"] == "JUNIPER_CANOPY_ALLOWED_HOSTS"]
-    pytest.fail("the chart rendered no juniper-canopy container")
+    deployments = dict(_juniper_deployments(_render_chart(set_values=list(set_values))))
+    containers = deployments["juniper-canopy"]["spec"]["template"]["spec"]["containers"]
+    return [e["value"] for c in containers if c["name"] == "juniper-canopy" for e in c["env"] if e["name"] == "JUNIPER_CANOPY_ALLOWED_HOSTS"]
 
 
 def test_canopy_is_told_the_ingress_names():
