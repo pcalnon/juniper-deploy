@@ -7,6 +7,12 @@ description: >-
   Deploys juniper-data, juniper-cascor, juniper-canopy, and
   juniper-cascor-worker with supporting infrastructure.
 type: application
+# 2.1.0 — a default install starts its workers and Redis again.
+# ``worker.healthcheck.enabled`` defaults to ``true`` (HTTP probes, worker
+# image >= 0.4.0), and the ``exec`` fallback runs ``kill`` through the shell,
+# because the worker image has no ``kill`` binary. Redis comes from
+# ``bitnamilegacy/redis``; the tag is gone from ``bitnami/redis``.
+#
 # 2.0.0 — BREAKING (audit finding SEC-F23): ``auth.requireAuth`` (default
 # ``true``) starts juniper-data, juniper-cascor and juniper-canopy with
 # JUNIPER_<SVC>_REQUIRE_AUTH=true, and with ``secrets.create=true`` the
@@ -19,8 +25,7 @@ type: application
 # juniper-cascor-worker pods, gated by ``worker.healthcheck.enabled``
 # (default ``false``). When the flag is off, the chart still emits the
 # legacy ``exec: kill -0 1`` probe so operators on older worker images
-# are unaffected. The flag flips to ``true`` in chart 1.2.0 after
-# staging burn-in confirms the worker image upgrade. See juniper-ml
+# are unaffected. See juniper-ml
 # notes/code-review/METRICS_MONITORING_R1.3_WORKER_HEARTBEAT_DESIGN_2026-04-27.md.
 #
 # 1.0.0 — METRICS-MON R1.2 / seed-02 / seed-03: livenessProbe and
@@ -29,8 +34,8 @@ type: application
 # endpoint. Operators using upstream chart defaults must re-render;
 # operators with overridden values-*.yaml files are unaffected. See
 # juniper-ml notes/code-review/METRICS_MONITORING_R1.2_PROBE_DESIGN_2026-04-27.md.
-version: 2.0.0
-appVersion: "2.0.0"
+version: 2.1.0
+appVersion: "2.1.0"
 
 maintainers:
   - name: Paul Calnon
