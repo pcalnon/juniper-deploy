@@ -7,6 +7,15 @@ description: >-
   Deploys juniper-data, juniper-cascor, juniper-canopy, and
   juniper-cascor-worker with supporting infrastructure.
 type: application
+# 4.0.0 — BREAKING: the chart runs its own Redis, with TLS and a password.
+# It replaces the Bitnami subchart, whose image gets no security fixes and
+# whose NetworkPolicy admitted every pod. With ``redis.enabled`` (default
+# ``true``) the render fails until ``secrets.data.redis_password`` is set, and
+# an ``existingSecret`` needs a ``redis_password`` key. The subchart's
+# ``redis.auth``, ``redis.master`` and ``redis.architecture`` values are gone.
+# Its Service was ``<release>-redis-master``; the new one is
+# ``<fullname>-redis``.
+#
 # 3.0.0 — BREAKING (audit finding SEC-F22): the dashboard is private.
 # ``canopy.ingress.enabled`` defaults to ``false``, in values-production.yaml
 # too, and canopy's NetworkPolicy admits Prometheus alone; reach the dashboard
@@ -45,8 +54,8 @@ type: application
 # endpoint. Operators using upstream chart defaults must re-render;
 # operators with overridden values-*.yaml files are unaffected. See
 # juniper-ml notes/code-review/METRICS_MONITORING_R1.2_PROBE_DESIGN_2026-04-27.md.
-version: 3.0.0
-appVersion: "3.0.0"
+version: 4.0.0
+appVersion: "4.0.0"
 
 maintainers:
   - name: Paul Calnon
@@ -64,11 +73,6 @@ keywords:
   - cascade-correlation
 
 dependencies:
-  - name: redis
-    version: "~20.7.0"
-    repository: "oci://registry-1.docker.io/bitnamicharts"
-    condition: redis.enabled
-
   - name: cassandra
     version: "~12.1.0"
     repository: "oci://registry-1.docker.io/bitnamicharts"

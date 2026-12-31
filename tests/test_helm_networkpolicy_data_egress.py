@@ -39,7 +39,6 @@ What must stay true:
 
 Accepted limits:
 - The DNS rule has no peer, so ports 53 are open to any address.
-- The Redis subchart's own policy allows its pods all egress.
 - Only the default values are rendered.
 - Enforcement by a real CNI is not tested.
 

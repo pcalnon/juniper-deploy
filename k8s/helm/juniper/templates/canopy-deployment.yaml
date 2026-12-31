@@ -75,6 +75,10 @@ spec:
             {{- if .Values.redis.enabled }}
             - name: REDIS_URL
               value: {{ include "juniper.redis.url" . | quote }}
+            - name: REDIS_PASSWORD_FILE
+              value: "/etc/juniper/secrets/redis_password"
+            - name: REDIS_CA_FILE
+              value: "/etc/juniper/redis-ca/ca.crt"
             {{- end }}
             {{- if not (hasKey (.Values.canopy.env | default dict) "JUNIPER_CANOPY_REQUIRE_AUTH") }}
             # Fail closed: without a key the service refuses to start (values: auth.requireAuth).
@@ -126,6 +130,11 @@ spec:
             - name: secrets
               mountPath: /etc/juniper/secrets
               readOnly: true
+            {{- if .Values.redis.enabled }}
+            - name: redis-ca
+              mountPath: /etc/juniper/redis-ca
+              readOnly: true
+            {{- end }}
             - name: tmp
               mountPath: /tmp
       volumes:
@@ -139,6 +148,19 @@ spec:
                 path: juniper_cascor_api_keys
               - key: juniper_data_api_key
                 path: juniper_data_api_key
+              {{- if .Values.redis.enabled }}
+              - key: redis_password
+                path: redis_password
+              {{- end }}
+        {{- if .Values.redis.enabled }}
+        # The CA certificate only: the server's key stays in the Redis pod.
+        - name: redis-ca
+          secret:
+            secretName: {{ include "juniper.redis.tlsSecretName" . }}
+            items:
+              - key: ca.crt
+                path: ca.crt
+        {{- end }}
         - name: tmp
           emptyDir: {}
       {{- with .Values.canopy.nodeSelector }}

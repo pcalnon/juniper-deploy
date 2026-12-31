@@ -206,10 +206,11 @@ secrets:
     juniper_cascor_api_keys: "<cascor key>"  # keys juniper-cascor accepts
     cascor_auth_token: "<cascor key>"        # key the workers send to cascor
     canopy_api_key: "<canopy key>"           # key juniper-canopy accepts
+    redis_password: "<redis password>"       # password of the chart's Redis
 ```
 
 ```bash
-# Build subchart dependencies (Redis, etc.)
+# Build subchart dependencies
 helm dependency build k8s/helm/juniper/
 
 # Install with defaults
@@ -288,7 +289,8 @@ helm install juniper k8s/helm/juniper/ \
   --set-file secrets.data.juniper_data_api_key=secrets/juniper_data_api_keys.txt \
   --set-file secrets.data.juniper_cascor_api_keys=secrets/juniper_cascor_api_keys.txt \
   --set-file secrets.data.cascor_auth_token=secrets/cascor_auth_token.txt \
-  --set-file secrets.data.canopy_api_key=secrets/canopy_api_key.txt
+  --set-file secrets.data.canopy_api_key=secrets/canopy_api_key.txt \
+  --set-file secrets.data.redis_password=<file with a password for the chart's Redis>
 
 # Or use a pre-existing Kubernetes Secret
 helm install juniper k8s/helm/juniper/ \
@@ -296,7 +298,7 @@ helm install juniper k8s/helm/juniper/ \
   --set secrets.existingSecret=my-vault-secret
 ```
 
-**Authentication is on by default.** `auth.requireAuth: true` starts juniper-data, juniper-cascor and juniper-canopy with `JUNIPER_<SVC>_REQUIRE_AUTH=true`, so each refuses to start without a key. When the chart creates the Secret, it also refuses to render while one of the five keys above is empty, and the error names the key. It checks that each key is set, not that they agree: `juniper_data_api_key` must be one of `juniper_data_api_keys`, and `cascor_auth_token` one of `juniper_cascor_api_keys`. With `existingSecret` the chart cannot read the keys, and the services' own startup check is the guard.
+**Authentication is on by default.** `auth.requireAuth: true` starts juniper-data, juniper-cascor and juniper-canopy with `JUNIPER_<SVC>_REQUIRE_AUTH=true`, so each refuses to start without a key. When the chart creates the Secret, it also refuses to render while one of the six values above is empty, and the error names the key. It checks that each key is set, not that they agree: `juniper_data_api_key` must be one of `juniper_data_api_keys`, and `cascor_auth_token` one of `juniper_cascor_api_keys`. With `existingSecret` the chart cannot read the keys, and the services' own startup check is the guard. That Secret needs a `redis_password` key while `redis.enabled` is `true`, or the Redis and juniper-canopy pods do not start.
 
 `--set auth.requireAuth=false` renders without keys and runs every service without authentication. Use it only on a throwaway cluster that nothing else can reach.
 
@@ -325,12 +327,24 @@ When `networkPolicies.enabled: true` (default), the chart enforces network segme
 | cascor | canopy, worker, prometheus | data, DNS |
 | canopy | prometheus; every address while `canopy.ingress.enabled=true` or its Service is not ClusterIP | data, cascor, redis, DNS |
 | worker | none | cascor, DNS |
+| redis | canopy | DNS |
+
+### Redis
+
+The chart runs one Redis for juniper-canopy (`redis.enabled`, default `true`): the official `redis:7.4-alpine`, pinned by digest. It serves TLS only, wants the password in `secrets.data.redis_password`, admits juniper-canopy alone, and keeps its data in memory, so a restart empties it. juniper-canopy releases up to 0.13.0 cannot use it and ignore it.
+
+At install the chart makes a CA and a certificate, valid for ten years, in the Secret `<release>-juniper-redis-tls`, and keeps them on upgrades. Do one of these when that does not fit:
+
+- **Replace the certificate**: delete that Secret, run `helm upgrade`, then restart the Redis and juniper-canopy Deployments.
+- **Bring your own**: set `redis.tls.existingSecret` to a Secret with `ca.crt`, `tls.crt` and `tls.key`, such as one cert-manager makes. The certificate must list the Redis Service's name.
+- **Deploy with Argo CD, or anything else that renders without the cluster**: bring your own. The chart cannot see the certificate it made, and would make a new one at every sync.
+
+**Upgrading from chart 3.x**: set `secrets.data.redis_password`, and remove any `redis.auth`, `redis.master` or `redis.architecture` value. The Bitnami StatefulSet goes away with the upgrade; nothing was stored in it.
 
 ### Subchart Dependencies
 
 | Subchart | Default | Purpose |
 |----------|---------|---------|
-| Redis (Bitnami) | enabled | Session/cache for canopy. The image comes from `bitnamilegacy/redis`, which is frozen and gets no security fixes |
 | Cassandra (Bitnami) | disabled | Metrics storage |
 | kube-prometheus-stack | disabled | Prometheus + Grafana |
 
