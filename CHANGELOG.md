@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **The Helm chart tells juniper-canopy the names its ingress serves**: `JUNIPER_CANOPY_ALLOWED_HOSTS`, a JSON list of
+  `canopy.ingress.hosts`, set while the ingress is enabled. juniper-canopy releases after 0.12.0 answer 400 to a domain
+  name they are not told of (juniper-canopy#896); 0.12.0 ignores the variable. A value in `canopy.env` replaces it.
 - **CI runs the unit tests on Python 3.12, 3.13, 3.14 and 3.15, and the 3.15 leg blocks nothing.**
   Phase 1 of the ecosystem's Python 3.15 migration: the Overtoad's request of 2026-11-14 that 3.15
   checks report results without blocking commits, merges or deployments, and the ruling the same

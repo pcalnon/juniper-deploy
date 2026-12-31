@@ -16,6 +16,7 @@ References:
 - METRICS-MON seed-02, seed-03
 """
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -202,3 +203,18 @@ def test_worker_health_env_vars_absent_when_flag_disabled():
     env_names = {entry["name"] for entry in container.get("env") or []}
     assert "JUNIPER_CASCOR_WORKER_HEALTH_BIND" not in env_names
     assert "JUNIPER_CASCOR_WORKER_HEALTH_PORT" not in env_names
+
+
+def _canopy_allowed_hosts(*set_values: str) -> list[str]:
+    """Every value canopy's container gets for JUNIPER_CANOPY_ALLOWED_HOSTS."""
+    deployments = dict(_juniper_deployments(_render_chart(set_values=list(set_values))))
+    containers = deployments["juniper-canopy"]["spec"]["template"]["spec"]["containers"]
+    return [e["value"] for c in containers if c["name"] == "juniper-canopy" for e in c["env"] if e["name"] == "JUNIPER_CANOPY_ALLOWED_HOSTS"]
+
+
+def test_canopy_is_told_the_ingress_names():
+    """canopy refuses a Host it does not know, so an ingress name it is not told of answers 400."""
+    rendered = _canopy_allowed_hosts("canopy.ingress.hosts[0].host=a.example.com", "canopy.ingress.hosts[1].host=b.example.com")
+    assert [json.loads(value) for value in rendered] == [["a.example.com", "b.example.com"]]
+    assert _canopy_allowed_hosts("canopy.ingress.enabled=false") == []
+    assert _canopy_allowed_hosts("canopy.env.JUNIPER_CANOPY_ALLOWED_HOSTS=mine") == ["mine"]

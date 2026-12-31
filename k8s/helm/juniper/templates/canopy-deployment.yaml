@@ -81,6 +81,15 @@ spec:
             - name: JUNIPER_CANOPY_REQUIRE_AUTH
               value: {{ .Values.auth.requireAuth | quote }}
             {{- end }}
+            {{- if and .Values.canopy.ingress.enabled (not (hasKey (.Values.canopy.env | default dict) "JUNIPER_CANOPY_ALLOWED_HOSTS")) }}
+            # The names the ingress serves. A canopy that checks Host refuses any other domain name.
+            {{- $hosts := list }}
+            {{- range .Values.canopy.ingress.hosts }}
+            {{- $hosts = append $hosts .host }}
+            {{- end }}
+            - name: JUNIPER_CANOPY_ALLOWED_HOSTS
+              value: {{ $hosts | toJson | quote }}
+            {{- end }}
             - name: CANOPY_API_KEY_FILE
               value: "/etc/juniper/secrets/canopy_api_key"
             - name: JUNIPER_CASCOR_API_KEY_FILE
