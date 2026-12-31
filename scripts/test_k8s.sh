@@ -11,8 +11,9 @@
 #    container images, installs the chart, validates health endpoints,
 #    checks that every service logs to stdout from a read-only root
 #    (LR-C2 of juniper-ml's logging requirements), checks that a pod
-#    outside the release cannot reach juniper-cascor or juniper-canopy
-#    while `kubectl port-forward` can open the dashboard (SEC-F22),
+#    outside the release cannot reach juniper-cascor, juniper-canopy or
+#    Redis while `kubectl port-forward` can open the dashboard (SEC-F22),
+#    checks that Redis takes only TLS and its password, from canopy's pod,
 #    runs helm tests, and tears down.
 #
 # Usage:
@@ -237,6 +238,7 @@ random_key() { head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 DATA_KEY="$(random_key)"
 CASCOR_KEY="$(random_key)"
 CANOPY_KEY="$(random_key)"
+REDIS_PASSWORD="$(random_key)"
 
 # Nothing here attests what protects juniper-cascor and juniper-canopy (SEC-F22): the chart's own
 # defaults have to start them.
@@ -247,6 +249,7 @@ helm install "$RELEASE_NAME" "$CHART_DIR" \
     --set secrets.data.juniper_cascor_api_keys="$CASCOR_KEY" \
     --set secrets.data.cascor_auth_token="$CASCOR_KEY" \
     --set secrets.data.canopy_api_key="$CANOPY_KEY" \
+    --set secrets.data.redis_password="$REDIS_PASSWORD" \
     --set worker.autoscaling.enabled=false \
     --set worker.replicaCount=1 \
     "${IMAGE_ARGS[@]}" \
@@ -351,7 +354,7 @@ service_of() {
 
 # The API server is the control: a probe pod that cannot reach it would prove nothing.
 probe="nc -z -w 10 kubernetes.default.svc 443 && echo control=open || echo control=closed"
-for target in cascor:8200 canopy:8050; do
+for target in cascor:8200 canopy:8050 redis:6379; do
     svc="${target%%:*}"
     probe+="; nc -z -w 10 $(service_of "$svc").${NAMESPACE}.svc ${target##*:} && echo $svc=open || echo $svc=closed"
 done
@@ -360,7 +363,7 @@ kubectl run outside-probe -n default --image=busybox:1.37 --restart=Never --comm
 kubectl wait pod/outside-probe -n default --for=jsonpath='{.status.phase}'=Succeeded --timeout=120s
 reached=$(kubectl logs outside-probe -n default)
 kubectl delete pod outside-probe -n default --wait=false >/dev/null
-for want in control=open cascor=closed canopy=closed; do
+for want in control=open cascor=closed canopy=closed redis=closed; do
     if grep -qx "$want" <<< "$reached"; then
         log_info "from a pod in another namespace: $want"
     else
@@ -384,6 +387,62 @@ if [[ $FAILED -gt 0 ]]; then
     exit 1
 fi
 
+# ── Step: Redis ──────────────────────────────────────────────────
+step "Check that juniper-canopy's pod reaches Redis over TLS with the password, and no other way"
+
+# Python's ssl module with the address, CA and password file the chart gives canopy.
+redis_probe='
+import os, socket, ssl, sys
+from urllib.parse import urlsplit
+url = urlsplit(os.environ["REDIS_URL"])
+password = open(os.environ["REDIS_PASSWORD_FILE"]).read().strip()
+def ask(tls, *words):
+    sock = socket.create_connection((url.hostname, url.port), timeout=10)
+    if tls:
+        sock = ssl.create_default_context(cafile=os.environ["REDIS_CA_FILE"]).wrap_socket(sock, server_hostname=url.hostname)
+    sock.sendall(b"".join(b"*%d\r\n" % len(w) + b"".join(b"$%d\r\n%s\r\n" % (len(p), p.encode()) for p in w) for w in words))
+    answer = b""
+    while answer.count(b"\r\n") < len(words):
+        data = sock.recv(4096)
+        if not data:
+            break
+        answer += data
+    return answer
+print("scheme=" + url.scheme)
+print("password=" + ("ok" if b"+PONG" in ask(True, ["AUTH", password], ["PING"]) else "refused"))
+print("no-password=" + ("ok" if b"+PONG" in ask(True, ["PING"]) else "refused"))
+try:
+    plain = b"+PONG" in ask(False, ["AUTH", password], ["PING"])
+except OSError:
+    plain = False
+print("plain=" + ("ok" if plain else "refused"))
+'
+answers=$(kubectl exec "$(deployment_of canopy)" -n "$NAMESPACE" -c juniper-canopy -- python -c "$redis_probe" 2>&1) || true
+for want in scheme=rediss password=ok no-password=refused plain=refused; do
+    if grep -qx "$want" <<< "$answers"; then
+        log_info "Redis from juniper-canopy: $want"
+    else
+        log_error "Redis from juniper-canopy: expected $want, got: $answers"
+        FAILED=$((FAILED + 1))
+    fi
+done
+
+# An upgrade must keep the certificate: running pods hold the old one.
+tls_secret_of() { kubectl get secret -n "$NAMESPACE" -o jsonpath='{.items[0].data}' -l "app.kubernetes.io/instance=${RELEASE_NAME},app.kubernetes.io/component=redis"; }
+before=$(tls_secret_of)
+helm upgrade "$RELEASE_NAME" "$CHART_DIR" --namespace "$NAMESPACE" --reuse-values --wait --timeout "${TIMEOUT}s" >/dev/null
+if [[ -n "$before" && "$(tls_secret_of)" == "$before" ]]; then
+    log_info "helm upgrade keeps Redis's certificate"
+else
+    log_error "helm upgrade replaced Redis's certificate"
+    FAILED=$((FAILED + 1))
+fi
+
+if [[ $FAILED -gt 0 ]]; then
+    log_error "$FAILED Redis check(s) failed."
+    exit 1
+fi
+
 # ── Step: Helm test ──────────────────────────────────────────────
 step "Run Helm tests"
 
@@ -393,8 +452,8 @@ log_info "Helm tests passed."
 # ── Step: Verify resources ────────────────────────────────────────
 step "Verify resource counts"
 
-expected_deployments=4  # data, cascor, canopy, worker
-expected_services=3     # data, cascor, canopy (+ redis if enabled)
+expected_deployments=5  # data, cascor, canopy, worker, redis
+expected_services=4     # data, cascor, canopy, redis
 expected_pvcs=2         # data-datasets, cascor-snapshots (cascor-logs is opt-in)
 
 actual_deployments=$(kubectl get deployments -n "$NAMESPACE" -l "app.kubernetes.io/part-of=juniper" --no-headers 2>/dev/null | wc -l)

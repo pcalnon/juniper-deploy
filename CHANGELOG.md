@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING: the Helm chart runs its own Redis, with TLS and a password** (chart 4.0.0; step 2 of juniper-ml's
+  `notes/JUNIPER_2026-12-31_JUNIPER-CANOPY_REDIS-CONNECTION-DESIGN.md`). It replaces the Bitnami subchart.
+  - The image is the official `redis:7.4-alpine`, pinned by digest; `bitnamilegacy/redis` gets no security fixes.
+  - It serves TLS only. The chart makes the certificate at install and keeps it on upgrades, or takes yours from
+    `redis.tls.existingSecret`, which Argo CD needs.
+  - **`secrets.data.redis_password` is required while `redis.enabled` and `auth.requireAuth` are `true`**, and an `existingSecret` needs
+    a `redis_password` key. The placeholder password is gone, and juniper-canopy gets the password in a file, no longer in
+    `REDIS_URL`.
+  - Its NetworkPolicy admits juniper-canopy alone; the subchart's admitted every pod.
+  - It keeps nothing on disk, and drops what expires soonest when it reaches `redis.maxmemory` (64 MB).
+  - The `redis.auth`, `redis.master` and `redis.architecture` values are gone, and so is
+    `global.security.allowInsecureImages`, which only the subchart needed. The Service was `<release>-redis-master`.
+  - `scripts/test_k8s.sh` checks all of this from juniper-canopy's pod and from a pod outside the release.
+
 ### Security
 
 - **The compose stack's Redis takes a password** (step 2 of juniper-ml's

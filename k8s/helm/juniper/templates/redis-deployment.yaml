@@ -1,0 +1,96 @@
+{{- if .Values.redis.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "juniper.redis.fullname" . }}
+  labels:
+    {{- include "juniper.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+spec:
+  replicas: 1
+  # Its data is in memory, so two pods at once would each hold a part of it.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "juniper.selectorLabels" (dict "ctx" . "component" "redis") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "juniper.labels" . | nindent 8 }}
+        {{- include "juniper.selectorLabels" (dict "ctx" . "component" "redis") | nindent 8 }}
+    spec:
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "juniper.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: redis
+          image: {{ include "juniper.image" (dict "image" .Values.redis.image "global" .Values.global) }}
+          imagePullPolicy: {{ .Values.redis.image.pullPolicy }}
+          securityContext:
+            {{- include "juniper.containerSecurityContext" . | nindent 12 }}
+          # Redis reads its password from its configuration only, so write one that no process
+          # listing shows. `port 0` closes the plain port.
+          command:
+            - sh
+            - -ec
+            - |
+              umask 077
+              password="$(sed 's/[\\"]/\\&/g' /etc/juniper/secrets/redis_password)"
+              cat > /tmp/redis.conf <<CONF
+              port 0
+              tls-port 6379
+              tls-cert-file /etc/juniper/redis-tls/tls.crt
+              tls-key-file /etc/juniper/redis-tls/tls.key
+              tls-ca-cert-file /etc/juniper/redis-tls/ca.crt
+              tls-auth-clients no
+              requirepass "$password"
+              dir /tmp
+              save ""
+              maxmemory {{ .Values.redis.maxmemory }}
+              maxmemory-policy volatile-ttl
+              CONF
+              exec redis-server /tmp/redis.conf
+          ports:
+            - name: redis-tls
+              containerPort: 6379
+              protocol: TCP
+          {{- range $probe := list "livenessProbe" "readinessProbe" }}
+          {{ $probe }}:
+            exec:
+              command:
+                - sh
+                - -c
+                - REDISCLI_AUTH="$(cat /etc/juniper/secrets/redis_password)" redis-cli --tls --cacert /etc/juniper/redis-tls/ca.crt ping | grep -q PONG
+            initialDelaySeconds: 2
+            periodSeconds: 10
+            timeoutSeconds: 5
+          {{- end }}
+          resources:
+            {{- toYaml .Values.redis.resources | nindent 12 }}
+          volumeMounts:
+            - name: secrets
+              mountPath: /etc/juniper/secrets
+              readOnly: true
+            - name: tls
+              mountPath: /etc/juniper/redis-tls
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: secrets
+          secret:
+            secretName: {{ include "juniper.secretName" . }}
+            items:
+              - key: redis_password
+                path: redis_password
+        - name: tls
+          secret:
+            secretName: {{ include "juniper.redis.tlsSecretName" . }}
+        - name: tmp
+          emptyDir:
+            medium: Memory
+{{- end }}

@@ -121,10 +121,11 @@ secrets:
     juniper_cascor_api_keys: "<cascor key>"  # keys juniper-cascor accepts
     cascor_auth_token: "<cascor key>"        # key the workers send to cascor
     canopy_api_key: "<canopy key>"           # key juniper-canopy accepts
+    redis_password: "<redis password>"       # password of the chart's Redis
 ```
 
 ```bash
-# Build dependencies (Redis subchart)
+# Build subchart dependencies
 helm dependency build k8s/helm/juniper/
 
 # Install with default values

@@ -447,8 +447,8 @@ The Kubernetes Helm chart is located at `k8s/helm/juniper/`.
 |-------|-------|
 | Chart name | `juniper` |
 | API version | v2 |
-| App version | 3.0.0 |
-| Chart version | 3.0.0 |
+| App version | 4.0.0 |
+| Chart version | 4.0.0 |
 
 ### Kubernetes Resources
 
@@ -458,11 +458,14 @@ The Kubernetes Helm chart is located at `k8s/helm/juniper/`.
 | Deployment | `<release>-juniper-cascor` | `cascor.enabled` |
 | Deployment | `<release>-juniper-canopy` | `canopy.enabled` |
 | Deployment | `<release>-juniper-worker` | `worker.enabled` |
+| Deployment | `<release>-juniper-redis` | `redis.enabled` |
 | Service | `<release>-juniper-data` (:8100) | `data.enabled` |
 | Service | `<release>-juniper-cascor` (:8200) | `cascor.enabled` |
 | Service | `<release>-juniper-canopy` (:8050) | `canopy.enabled` |
+| Service | `<release>-juniper-redis` (:6379, TLS) | `redis.enabled` |
 | Ingress | `<release>-juniper` | `canopy.ingress.enabled` or `cascor.ingress.enabled` (both default `false`) |
 | Secret | `<release>-juniper` | `secrets.create` |
+| Secret | `<release>-juniper-redis-tls` | `redis.enabled`, without `redis.tls.existingSecret` |
 | PVC | `<release>-juniper-data-datasets` | `data.persistence.datasets.enabled` |
 | PVC | `<release>-juniper-cascor-snapshots` | `cascor.persistence.snapshots.enabled` — mounts `/app/cascor-snapshots`; **not** captured by the whole-tree offline backup, unlike the host/compose bind mount (accepted exception, see `values.yaml`) |
 | PVC | `<release>-juniper-cascor-logs` | `cascor.persistence.logs.enabled` (default `false`) |
@@ -472,6 +475,7 @@ The Kubernetes Helm chart is located at `k8s/helm/juniper/`.
 | NetworkPolicy | `<release>-juniper-cascor` | `networkPolicies.enabled` + `cascor.enabled` |
 | NetworkPolicy | `<release>-juniper-canopy` | `networkPolicies.enabled` + `canopy.enabled` |
 | NetworkPolicy | `<release>-juniper-worker` | `networkPolicies.enabled` + `worker.enabled` |
+| NetworkPolicy | `<release>-juniper-redis` | `networkPolicies.enabled` + `redis.enabled` |
 | ServiceMonitor | `<release>-juniper-data` | `serviceMonitor.enabled` + `data.enabled` |
 | ServiceMonitor | `<release>-juniper-cascor` | `serviceMonitor.enabled` + `cascor.enabled` |
 | ServiceMonitor | `<release>-juniper-canopy` | `serviceMonitor.enabled` + `canopy.enabled` |
@@ -480,7 +484,6 @@ The Kubernetes Helm chart is located at `k8s/helm/juniper/`.
 
 | Subchart | Repository | Condition | Default |
 |----------|-----------|-----------|---------|
-| redis (Bitnami) | `oci://registry-1.docker.io/bitnamicharts` | `redis.enabled` | true |
 | cassandra (Bitnami) | `oci://registry-1.docker.io/bitnamicharts` | `cassandra.enabled` | false |
 | kube-prometheus-stack | `https://prometheus-community.github.io/helm-charts` | `kube-prometheus-stack.enabled` | false |
 
@@ -499,6 +502,7 @@ The Kubernetes Helm chart is located at `k8s/helm/juniper/`.
 | `juniper_data_api_keys` | data, cascor | `JUNIPER_DATA_API_KEYS_FILE` |
 | `juniper_cascor_api_keys` | cascor, canopy | `JUNIPER_CASCOR_API_KEYS_FILE` |
 | `canopy_api_key` | canopy | `CANOPY_API_KEY_FILE` |
+| `redis_password` | redis, canopy | `REDIS_PASSWORD_FILE` for canopy |
 | `cascor_sentry_dsn` | cascor | file-mounted |
 | `juniper_data_api_key` | cascor, canopy | `JUNIPER_DATA_API_KEY_FILE`; `JUNIPER_CANOPY_JUNIPER_DATA_API_KEY_FILE` for canopy |
 | `cascor_auth_token` | worker | `JUNIPER_CASCOR_WORKER_AUTH_TOKEN` (env via secretKeyRef, not file) |
