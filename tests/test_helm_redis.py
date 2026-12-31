@@ -115,6 +115,18 @@ def test_an_existing_tls_secret_replaces_the_charts():
     assert _volume_keys(_pod(docs, "canopy"), "mine") == {"ca.crt"}
 
 
+def test_canopy_mounts_the_key_that_signs_its_sessions():
+    for docs, secret in ((_render(), "rel-juniper-canopy-session"), (_render("canopy.session.existingSecret=mine"), "mine")):
+        canopy = _pod(docs, "canopy")
+        env = {entry["name"]: entry.get("value") for entry in canopy["containers"][0]["env"]}
+        key_file = Path(env["JUNIPER_CANOPY_SESSION_SECRET_KEY_FILE"])
+        assert str(key_file.parent) in {mount["mountPath"] for mount in canopy["containers"][0]["volumeMounts"]}
+        assert _volume_keys(canopy, secret) == {key_file.name}
+        made = docs.get(("Secret", "canopy"))
+        assert (made is None) == (secret == "mine")
+        assert made is None or (made["metadata"]["name"] == secret and len(base64.b64decode(made["data"][key_file.name])) == 64)
+
+
 def test_redis_off_leaves_nothing_behind():
     docs = _render("redis.enabled=false")
     assert not [key for key in docs if key[1] == "redis"]

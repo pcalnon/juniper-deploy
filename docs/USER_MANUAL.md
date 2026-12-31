@@ -339,6 +339,8 @@ At install the chart makes a CA and a certificate, valid for ten years, in the S
 - **Bring your own**: set `redis.tls.existingSecret` to a Secret with `ca.crt`, `tls.crt` and `tls.key`, such as one cert-manager makes. The certificate must list the Redis Service's name.
 - **Deploy with Argo CD, or anything else that renders without the cluster**: bring your own. The chart cannot see the certificate it made, and would make a new one at every sync.
 
+juniper-canopy releases after 0.13.0 keep dashboard sign-ins and CSRF tokens there, so both outlive a restart of juniper-canopy. That needs a fixed key to sign the session cookie: the chart makes one at install, in the Secret `<release>-juniper-canopy-session`, and keeps it on upgrades. With Argo CD, set `canopy.session.existingSecret` to a Secret with a `session_key`. To sign everyone out, delete the Secret, run `helm upgrade`, and restart juniper-canopy.
+
 **Upgrading from chart 3.x**: set `secrets.data.redis_password`, and remove any `redis.auth`, `redis.master` or `redis.architecture` value. The Bitnami StatefulSet goes away with the upgrade; nothing was stored in it.
 
 ### Subchart Dependencies

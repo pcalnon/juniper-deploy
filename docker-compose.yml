@@ -806,6 +806,8 @@ services:
       REDIS_URL: "redis://redis:6379/0"
       # The one password Redis asks for. An empty file means Redis has none.
       REDIS_PASSWORD_FILE: /run/secrets/redis_password
+      # Signs the session cookie. Sign-ins kept in Redis outlive a restart only when this key does.
+      JUNIPER_CANOPY_SESSION_SECRET_KEY_FILE: /run/secrets/canopy_session_key
       # F-CANOPY-007 in the containerized topology. canopy CREATES snapshots by proxying to
       # cascor, but LISTS and resolves them by reading a LOCAL directory -- defaulting to
       # "./snapshots" relative to its own CWD (src/main.py:1713-1725). Nothing was ever mounted
@@ -824,6 +826,7 @@ services:
       - juniper_data_api_keys
       - juniper_recurrence_api_keys
       - redis_password
+      - canopy_session_key
     depends_on:
       juniper-data:
         condition: service_healthy
@@ -1278,6 +1281,9 @@ secrets:
     file: "${CANOPY_API_KEY_FILE:-./secrets/canopy_api_key.txt}"
   redis_password:
     file: "${REDIS_PASSWORD_FILE:-./secrets/redis_password.txt}"
+  # Not in .env.secrets.enc: scripts/prepare_secrets.bash makes one for this host.
+  canopy_session_key:
+    file: "${CANOPY_SESSION_KEY_FILE:-./secrets/canopy_session_key.txt}"
   cascor_auth_token:
     file: "${CASCOR_AUTH_TOKEN_FILE:-./secrets/cascor_auth_token.txt}"
   grafana_admin_password:

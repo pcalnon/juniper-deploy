@@ -60,6 +60,13 @@ declare -a MAPPINGS=(
     "ALERTMANAGER_SMTP_PASSWORD alertmanager_smtp_password.txt"
 )
 
+# The key juniper-canopy signs its session cookies with. No other service needs it, so it is made
+# here and not kept in the bundle. An existing key stays: a new one signs everyone out.
+SESSION_KEY_FILE="${SECRETS_DIR}/canopy_session_key.txt"
+if [[ ! -s "${SESSION_KEY_FILE}" ]]; then
+    (umask 077 && od -An -N32 -tx1 /dev/urandom | tr -d ' \n' > "${SESSION_KEY_FILE}")
+fi
+
 touch_empty_placeholders() {
     for mapping in "${MAPPINGS[@]}"; do
         # shellcheck disable=SC2086

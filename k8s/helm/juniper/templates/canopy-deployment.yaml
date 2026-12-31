@@ -79,6 +79,9 @@ spec:
               value: "/etc/juniper/secrets/redis_password"
             - name: REDIS_CA_FILE
               value: "/etc/juniper/redis-ca/ca.crt"
+            # Sign-ins kept in Redis outlive a restart only when this key does.
+            - name: JUNIPER_CANOPY_SESSION_SECRET_KEY_FILE
+              value: "/etc/juniper/session/session_key"
             {{- end }}
             {{- if not (hasKey (.Values.canopy.env | default dict) "JUNIPER_CANOPY_REQUIRE_AUTH") }}
             # Fail closed: without a key the service refuses to start (values: auth.requireAuth).
@@ -134,6 +137,9 @@ spec:
             - name: redis-ca
               mountPath: /etc/juniper/redis-ca
               readOnly: true
+            - name: session
+              mountPath: /etc/juniper/session
+              readOnly: true
             {{- end }}
             - name: tmp
               mountPath: /tmp
@@ -160,6 +166,12 @@ spec:
             items:
               - key: ca.crt
                 path: ca.crt
+        - name: session
+          secret:
+            secretName: {{ include "juniper.canopy.sessionSecretName" . }}
+            items:
+              - key: session_key
+                path: session_key
         {{- end }}
         - name: tmp
           emptyDir: {}

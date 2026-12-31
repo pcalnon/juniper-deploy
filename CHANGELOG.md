@@ -22,6 +22,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
     `global.security.allowInsecureImages`, which only the subchart needed. The Service was `<release>-redis-master`.
   - `scripts/test_k8s.sh` checks all of this from juniper-canopy's pod and from a pod outside the release.
 
+- **juniper-canopy gets a fixed key for its session cookies**, `JUNIPER_CANOPY_SESSION_SECRET_KEY_FILE`, so sign-ins kept in Redis
+  outlive its restart (step 3 of `notes/JUNIPER_2026-12-31_JUNIPER-CANOPY_REDIS-CONNECTION-DESIGN.md`). 0.13.0 and earlier ignore it.
+  - Compose: `scripts/prepare_secrets.bash` makes `secrets/canopy_session_key.txt` once per host. Run `make prepare-secrets` before
+    a bare `docker compose up`: the file has to exist.
+  - Helm (chart 4.1.0): the chart makes a Secret at install and keeps it on upgrades. `canopy.session.existingSecret` replaces it.
+
 ### Security
 
 - **The compose stack's Redis takes a password** (step 2 of juniper-ml's

@@ -427,14 +427,18 @@ for want in scheme=rediss password=ok no-password=refused plain=refused; do
     fi
 done
 
-# An upgrade must keep the certificate: running pods hold the old one.
-tls_secret_of() { kubectl get secret -n "$NAMESPACE" -o jsonpath='{.items[0].data}' -l "app.kubernetes.io/instance=${RELEASE_NAME},app.kubernetes.io/component=redis"; }
-before=$(tls_secret_of)
+# An upgrade must keep what the chart made: running pods hold the old certificate, and a new session key signs everyone out.
+made_secrets() {
+    for component in redis canopy; do
+        kubectl get secret -n "$NAMESPACE" -o jsonpath='{.items[0].data}' -l "app.kubernetes.io/instance=${RELEASE_NAME},app.kubernetes.io/component=${component}" || return
+    done
+}
+before=$(made_secrets)
 helm upgrade "$RELEASE_NAME" "$CHART_DIR" --namespace "$NAMESPACE" --reuse-values --wait --timeout "${TIMEOUT}s" >/dev/null
-if [[ -n "$before" && "$(tls_secret_of)" == "$before" ]]; then
-    log_info "helm upgrade keeps Redis's certificate"
+if [[ "$before" == *tls.key*session_key* && "$(made_secrets)" == "$before" ]]; then
+    log_info "helm upgrade keeps Redis's certificate and juniper-canopy's session key"
 else
-    log_error "helm upgrade replaced Redis's certificate"
+    log_error "helm upgrade replaced Redis's certificate or juniper-canopy's session key"
     FAILED=$((FAILED + 1))
 fi
 

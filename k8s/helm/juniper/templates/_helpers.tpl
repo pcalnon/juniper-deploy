@@ -95,6 +95,13 @@ The Secret with Redis's ca.crt, tls.crt and tls.key: yours, or the one the chart
 {{- .Values.redis.tls.existingSecret | default (printf "%s-tls" (include "juniper.redis.fullname" .)) }}
 {{- end }}
 
+{{/*
+The Secret with the key that signs juniper-canopy's session cookies: yours, or the one the chart makes.
+*/}}
+{{- define "juniper.canopy.sessionSecretName" -}}
+{{- (.Values.canopy.session).existingSecret | default (printf "%s-session" (include "juniper.canopy.fullname" .)) }}
+{{- end }}
+
 {{/* ── Computed service URLs ─────────────────────────────────────────── */}}
 
 {{- define "juniper.data.serviceUrl" -}}
