@@ -8,6 +8,10 @@ metadata:
     app.kubernetes.io/component: data
 spec:
   replicas: {{ .Values.data.replicaCount }}
+  # Two juniper-data versions must not share the datasets volume: releases after 0.19.1 lock other
+  # files than 0.19.1 does, so side by side they overwrite each other's metadata.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       {{- include "juniper.selectorLabels" (dict "ctx" . "component" "data") | nindent 6 }}

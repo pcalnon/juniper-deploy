@@ -368,6 +368,15 @@ helm test juniper
 helm uninstall juniper
 ```
 
+**An upgrade that changes the juniper-data pod takes juniper-data down until the new pod is ready.** Since chart 4.1.1 the old pod stops before the new one starts (the `Recreate` strategy), because two juniper-data versions must not write to the datasets volume at once.
+
+**Upgrading from a chart older than 4.1.1, when Helm 4 installed the release**: patch the Deployment once before `helm upgrade`. Without it the upgrade fails with `spec.strategy.rollingUpdate: Forbidden`, because Helm 4's server-side apply leaves the old strategy's settings in place. Patch and run the upgrade again if it has already failed. A release that Helm 3 installed upgrades without this step.
+
+```bash
+kubectl patch deployment juniper-data --type merge \
+  -p '{"spec":{"strategy":{"type":"Recreate","rollingUpdate":null}}}'
+```
+
 ### Local Cluster Testing
 
 ```bash
