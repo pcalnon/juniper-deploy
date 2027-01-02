@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **The Helm chart stops juniper-data's old pod before it starts the new one** (chart 4.1.1, the `Recreate` strategy), so an
+  upgrade that changes the pod takes juniper-data down until the new pod is ready. Kubernetes' default ran both at once on one
+  datasets volume. juniper-data releases after 0.19.1 lock other files than 0.19.1 does (juniper-data#595), so the two would
+  overwrite each other's metadata: side by side they kept 405 of 600 updates.
+  - **If Helm 4 installed your release from an older chart, patch the Deployment once before you upgrade**, or `helm upgrade`
+    fails with `spec.strategy.rollingUpdate: Forbidden`. The command is in `docs/USER_MANUAL.md`, "Managing the Release".
+
 - **`juniper-canopy` is pinned to `0.14.0`**, in `docker-compose.yml` and `k8s/helm/juniper/values.yaml`. The pin was `0.12.0`,
   so this also brings 0.13.0's changes. The Overtoad asked for the pin on 2026-12-31.
   - **BREAKING with an API key, as in the `full` profile and the chart's defaults: the dashboard asks for a sign-in.** Enter

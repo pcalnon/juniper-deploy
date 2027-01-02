@@ -7,6 +7,14 @@ description: >-
   Deploys juniper-data, juniper-cascor, juniper-canopy, and
   juniper-cascor-worker with supporting infrastructure.
 type: application
+# 4.1.1 — juniper-data's Deployment uses the ``Recreate`` strategy: an upgrade
+# stops the old pod before it starts the new one, so juniper-data is down for
+# that long. Releases after 0.19.1 do not exclude 0.19.1's writes to the
+# datasets volume (juniper-data#595), and a rolling update ran both at once.
+# A release that Helm 4 installed from an older chart needs one
+# ``kubectl patch`` before this upgrade: docs/USER_MANUAL.md, "Managing the
+# Release".
+#
 # 4.1.0 — juniper-canopy gets a fixed key for its session cookies, in the
 # Secret ``<canopy fullname>-session``, so sign-ins kept in Redis outlive a
 # restart. The chart makes it once; ``canopy.session.existingSecret`` replaces
@@ -59,8 +67,8 @@ type: application
 # endpoint. Operators using upstream chart defaults must re-render;
 # operators with overridden values-*.yaml files are unaffected. See
 # juniper-ml notes/code-review/METRICS_MONITORING_R1.2_PROBE_DESIGN_2026-04-27.md.
-version: 4.1.0
-appVersion: "4.1.0"
+version: 4.1.1
+appVersion: "4.1.1"
 
 maintainers:
   - name: Paul Calnon

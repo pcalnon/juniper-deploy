@@ -218,3 +218,9 @@ def test_canopy_is_told_the_ingress_names():
     assert [json.loads(value) for value in rendered] == [["a.example.com", "b.example.com"]]
     assert _canopy_allowed_hosts("canopy.ingress.enabled=false") == []
     assert _canopy_allowed_hosts("canopy.ingress.enabled=true", "canopy.env.JUNIPER_CANOPY_ALLOWED_HOSTS=mine") == ["mine"]
+
+
+def test_an_upgrade_never_runs_two_juniper_data_versions_at_once():
+    """Releases after 0.19.1 lock other files than 0.19.1, so two versions on one volume lose updates."""
+    deployments = dict(_juniper_deployments(_render_chart()))
+    assert deployments["juniper-data"]["spec"]["strategy"] == {"type": "Recreate"}
